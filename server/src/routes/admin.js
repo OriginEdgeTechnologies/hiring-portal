@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { User, Question, Test, Attempt, EmailLog } from '../models/index.js';
 import { permit, forgetUser } from '../middleware/auth.js';
 import { ROLES, JOB_ROLES } from '../config/permissions.js';
-import { sendMail } from '../utils/mailer.js';
+import { sendMail, emailMethod } from '../utils/mailer.js';
 import { credentialsEmail, inviteEmail, assignmentEmail } from '../utils/templates.js';
 import { tempPassword } from '../services/attempts.js';
 
@@ -278,6 +278,17 @@ r.post('/invites/:id/resend', permit('candidates.invite'), async (req, res) => {
 /* ---------- Email log ---------- */
 r.get('/emails', permit('emails.view'), async (req, res) => {
   res.json(await EmailLog.find().sort({ createdAt: -1 }).limit(300));
+});
+
+// What is the portal using to send email, and a one-click test to your own address.
+r.get('/emails/status', permit('emails.view'), (req, res) => res.json({ method: emailMethod(), from: process.env.MAIL_FROM || null }));
+r.post('/emails/test', permit('emails.view'), async (req, res) => {
+  const mail = await sendMail({
+    to: req.user.email, kind: 'Test', sentBy: req.user._id,
+    subject: 'OriginEdge hiring: test email', text: 'If you can read this, the portal can send email.',
+    html: '<p>If you can read this, the portal can send email.</p>',
+  });
+  res.json({ status: mail.status, error: mail.error, method: emailMethod(), to: req.user.email });
 });
 
 /* ---------- Dashboard numbers ---------- */

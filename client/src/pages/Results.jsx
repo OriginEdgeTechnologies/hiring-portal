@@ -6,13 +6,18 @@ import { StatusPill, VerdictPill } from '../components/ui.jsx';
 
 export function ResultsTable({ list }) {
   const { can } = useAuth();
+  const [busyId, setBusyId] = useState(null);
   const resend = async (id) => {
+    if (busyId) return;
+    setBusyId(id);
+    toast('Sending invite email…');
     try {
       const d = await api(`/admin/invites/${id}/resend`, { method: 'POST' });
       toast(d.email.status === 'failed' ? `Email failed: ${d.email.error}` : d.email.status === 'logged' ? 'No email service set up: the email was only logged.' : 'Invite email sent again.');
     } catch (e) {
       toast(e.message);
     }
+    setBusyId(null);
   };
   if (!list) return <p className="mut">Loading…</p>;
   if (!list.length) return <p className="mut">No attempts yet.</p>;
@@ -33,7 +38,7 @@ export function ResultsTable({ list }) {
                 <td className="n">{a.score != null ? `${a.score}/${a.total}` : '—'}</td>
                 <td className="n">{started ? `${a.strikes}/${a.test?.maxStrikes ?? 3}` : '—'}</td>
                 <td><VerdictPill v={a.verdict} /></td>
-                <td>{started ? <Link className="btn sm" to={`/report/${a._id}`}>Open report</Link> : can('candidates.invite') && <button className="btn sm" onClick={() => resend(a._id)}>Resend email</button>}</td>
+                <td>{started ? <Link className="btn sm" to={`/report/${a._id}`}>Open report</Link> : can('candidates.invite') && <button className="btn sm" disabled={!!busyId} onClick={() => resend(a._id)}>{busyId === a._id ? 'Sending…' : 'Resend email'}</button>}</td>
               </tr>
             );
           })}

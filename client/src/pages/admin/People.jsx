@@ -57,13 +57,18 @@ export default function People() {
       setErr(e2.message);
     }
   };
+  const [resending, setResending] = useState(null);
   const resend = async (u) => {
+    if (resending) return;
+    setResending(u._id);
+    toast(`Sending login details to ${u.email}…`);
     try {
       const d = await api(`/admin/users/${u._id}/resend`, { method: 'POST' });
       toast(mailMsg(u.email, d.email));
     } catch (e2) {
       toast(e2.message);
     }
+    setResending(null);
   };
   const saveEdit = async (e) => {
     e.preventDefault();
@@ -134,7 +139,7 @@ export default function People() {
                   <td>
                     {String(u._id) !== String(me.id) && (
                       <div className="acts">
-                        <button className="btn sm" onClick={() => resend(u)}><Icon name="mail" />Resend login</button>
+                        <button className="btn sm" disabled={!!resending} onClick={() => resend(u)}><Icon name="mail" />{resending === u._id ? 'Sending…' : 'Resend login'}</button>
                         <button className="btn sm" onClick={() => setEdit({ orig: u, name: u.name, phone: u.phone || '', jobRole: u.jobRole || '', tech: u.tech || '' })}><Icon name="user" />Edit</button>
                         <button className="btn sm" onClick={() => toggle(u)}>{u.active ? 'Disable' : 'Enable'}</button>
                       </div>

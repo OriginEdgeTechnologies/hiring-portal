@@ -26,12 +26,26 @@ function getTransport() {
       port: Number(process.env.SMTP_PORT || 587),
       secure: String(process.env.SMTP_SECURE) === 'true',
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000, // fail fast instead of hanging for minutes
     });
   } else {
     // Development: no SMTP configured, so print the email instead of sending it
     transport = nodemailer.createTransport({ jsonTransport: true });
   }
   return transport;
+}
+
+/** Which sending method is active right now. */
+export const emailMethod = () => (process.env.BREVO_API_KEY ? 'brevo' : process.env.SMTP_HOST ? 'smtp' : 'log');
+
+// Turns raw errors into something an admin can act on.
+function friendly(err, method) {
+  const m = String(err.message || err);
+  if (/timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH|ESOCKET/i.test(m) && method === 'smtp')
+    return 'Cannot reach the email server (connection timeout). Hosts like Render block email ports on the free plan. Use BREVO_API_KEY (email over HTTPS) or a paid plan. Details: ' + m;
+  if (/535|Invalid login|Username and Password not accepted|EAUTH/i.test(m)) return 'Email login was refused. For Gmail use a 16-letter App Password in SMTP_PASS. Details: ' + m;
+  if (/Brevo 40[13]/.test(m)) return 'Brevo refused the key. Create a new key under SMTP & API, check the sender is verified, and that transactional email is activated on the Brevo account. Details: ' + m;
+  return m;
 }
 
 /**
@@ -59,7 +73,7 @@ export async function sendMail({ to, subject, text, html, kind, sentBy }) {
   } catch (err) {
     console.error('[mail] failed:', err.message);
     log.status = 'failed';
-    log.error = err.message;
+    log.error = friendly(err, emailMethod());
   }
   await EmailLog.create(log).catch(() => {});
   return log;
