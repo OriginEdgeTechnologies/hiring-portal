@@ -48,6 +48,7 @@ r.post('/:id/start', async (req, res) => {
   if (notYet(test, attempt)) return res.status(403).json({ error: 'This test is not open yet', startsAt: opensAt(test, attempt) });
   const eff = withOverrides(test, attempt);
   const picked = await Question.aggregate([{ $match: { role: test.role, tech: { $in: eff.techs } } }, { $sample: { size: test.count } }, { $project: { _id: 1 } }]);
+  if (!picked.length) return res.status(409).json({ error: 'No questions are available for this test right now. Please tell the administrator.' });
   // Every candidate gets their own random order (Fisher-Yates), so no two people see the same sequence.
   for (let i = picked.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
