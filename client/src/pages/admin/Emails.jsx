@@ -19,7 +19,7 @@ export default function Emails() {
     }
     setBusy(false);
   };
-  const how = { brevo: 'Brevo (over HTTPS)', smtp: 'SMTP (Gmail or similar)', log: 'Not set up (emails are only logged)' };
+  const how = { resend: 'Resend (over HTTPS)', brevo: 'Brevo (over HTTPS)', smtp: 'SMTP (Gmail or similar)', log: 'Not set up (emails are only logged)' };
   const pill = { sent: 'ok', logged: 'warn', failed: 'bad' };
   return (
     <div className="band">

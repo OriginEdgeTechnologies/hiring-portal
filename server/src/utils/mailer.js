@@ -17,6 +17,18 @@ async function sendViaBrevo({ to, subject, text, html }) {
   return { messageId: body.messageId };
 }
 
+// Resend over HTTPS (free plan, 100 emails a day). The sender address must be on a domain you verified in Resend.
+async function sendViaResend({ to, subject, text, html }) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, html, text }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${body.message || res.statusText}`);
+  return { messageId: body.id };
+}
+
 let transport;
 function getTransport() {
   if (transport) return transport;
@@ -36,7 +48,7 @@ function getTransport() {
 }
 
 /** Which sending method is active right now. */
-export const emailMethod = () => (process.env.BREVO_API_KEY ? 'brevo' : process.env.SMTP_HOST ? 'smtp' : 'log');
+export const emailMethod = () => (process.env.RESEND_API_KEY ? 'resend' : process.env.BREVO_API_KEY ? 'brevo' : process.env.SMTP_HOST ? 'smtp' : 'log');
 
 // Turns raw errors into something an admin can act on.
 function friendly(err, method) {
@@ -44,6 +56,7 @@ function friendly(err, method) {
   if (/timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH|ESOCKET/i.test(m) && method === 'smtp')
     return 'Cannot reach the email server (connection timeout). Hosts like Render block email ports on the free plan. Use BREVO_API_KEY (email over HTTPS) or a paid plan. Details: ' + m;
   if (/535|Invalid login|Username and Password not accepted|EAUTH/i.test(m)) return 'Email login was refused. For Gmail use a 16-letter App Password in SMTP_PASS. Details: ' + m;
+  if (/Resend 4\d\d/.test(m)) return 'Resend refused the email. Check RESEND_API_KEY, and that MAIL_FROM uses an address on your verified domain. Details: ' + m;
   if (/Brevo 40[13]/.test(m)) return 'Brevo refused the key. Create a new key under SMTP & API, check the sender is verified, and that transactional email is activated on the Brevo account. Details: ' + m;
   return m;
 }
@@ -56,7 +69,9 @@ export async function sendMail({ to, subject, text, html, kind, sentBy }) {
   // Never keep temporary passwords in the database log
   const log = { to, subject, kind, sentBy, text: String(text || '').replace(/(Temporary password: )\S+/, '$1[hidden]') };
   try {
-    const info = process.env.BREVO_API_KEY
+    const info = process.env.RESEND_API_KEY
+      ? await sendViaResend({ to, subject, text, html })
+      : process.env.BREVO_API_KEY
       ? await sendViaBrevo({ to, subject, text, html })
       : await getTransport().sendMail({
           from: process.env.MAIL_FROM || 'OriginEdge Talent Team <no-reply@originedge.com>',
@@ -65,7 +80,7 @@ export async function sendMail({ to, subject, text, html, kind, sentBy }) {
           text,
           html,
         });
-    if (!process.env.SMTP_HOST && !process.env.BREVO_API_KEY) {
+    if (emailMethod() === 'log') {
       console.log(`\n[mail:dev] To: ${to}\nSubject: ${subject}\n${text}\n`);
       log.status = 'logged';
     } else log.status = 'sent';
