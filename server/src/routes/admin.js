@@ -262,6 +262,19 @@ r.post('/invites', permit('candidates.invite'), async (req, res) => {
   res.status(201).json({ attempt, email: { status: mail.status, error: mail.error } });
 });
 
+// Send the invite email again (e.g. after fixing the email settings). Only for tests not started yet.
+r.post('/invites/:id/resend', permit('candidates.invite'), async (req, res) => {
+  const attempt = await Attempt.findOne({ _id: req.params.id, status: 'invited' });
+  if (!attempt) return bad(res, 'This invite is not waiting any more');
+  const [candidate, test] = await Promise.all([User.findById(attempt.candidate), Test.findById(attempt.test)]);
+  if (!candidate || !test) return bad(res, 'Candidate or test not found');
+  const chosen = attempt.techs?.length ? attempt.techs : test.techs;
+  const available = await Question.countDocuments({ role: test.role, tech: { $in: chosen } });
+  const shown = { ...test.toObject(), startsAt: attempt.startsAt || test.startsAt, techs: chosen, duration: attempt.duration || test.duration, count: Math.min(test.count, available) };
+  const mail = await sendMail({ to: candidate.email, kind: 'Test invite', sentBy: req.user._id, ...inviteEmail(candidate, shown) });
+  res.json({ email: { status: mail.status, error: mail.error } });
+});
+
 /* ---------- Email log ---------- */
 r.get('/emails', permit('emails.view'), async (req, res) => {
   res.json(await EmailLog.find().sort({ createdAt: -1 }).limit(300));
