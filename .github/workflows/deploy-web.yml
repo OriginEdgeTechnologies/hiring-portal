@@ -1,0 +1,39 @@
+# Every push that changes the web app builds it and uploads it to Hostinger (originedgetech.com/hiring).
+# The API (server/) is deployed by Render on its own from the same push.
+name: Deploy web to Hostinger
+
+on:
+  push:
+    branches: [main]
+    paths: ['client/**', '.github/workflows/deploy-web.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Build for /hiring
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_BASE: /hiring/
+      - name: Upload to Hostinger
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          local-dir: client/dist/
+          server-dir: ${{ secrets.FTP_DIR || 'public_html/hiring/' }}
+          # Never overwrite the API address you set on the server
+          exclude: |
+            **/config.js

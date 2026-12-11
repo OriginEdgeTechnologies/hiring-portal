@@ -185,6 +185,16 @@ r.post('/questions/bulk', permit('questions.manage'), async (req, res) => {
 r.put('/questions/:id', permit('questions.manage'), async (req, res) => {
   try { res.json(await Question.findByIdAndUpdate(req.params.id, readQuestion(req.body), { new: true })); } catch (e) { bad(res, e.message); }
 });
+// Delete many at once: { ids: [...] } for a selection, or { role, all: true } for every question of a job role.
+r.post('/questions/delete-many', permit('questions.manage'), async (req, res) => {
+  const { ids, role, all } = req.body;
+  let filter;
+  if (all === true && JOB_ROLES.includes(role)) filter = { role };
+  else if (Array.isArray(ids) && ids.length) filter = { _id: { $in: ids } };
+  else return bad(res, 'Nothing selected');
+  const out = await Question.deleteMany(filter);
+  res.json({ deleted: out.deletedCount });
+});
 r.delete('/questions/:id', permit('questions.manage'), async (req, res) => {
   await Question.findByIdAndDelete(req.params.id);
   res.json({ ok: true });

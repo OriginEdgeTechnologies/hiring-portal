@@ -1,0 +1,9 @@
+# Hostinger / Apache: send every non-file URL to the React app, so a refresh on /hiring/people works.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /hiring/
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /hiring/index.html [L]
+</IfModule>

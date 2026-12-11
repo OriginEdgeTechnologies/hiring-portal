@@ -2,3 +2,9 @@ node_modules/
 .env
 .env.*
 !.env.example
+client/dist/
+dist/
+.DS_Store
+*.log
+deploy/
+srv.log
