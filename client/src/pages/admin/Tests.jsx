@@ -73,7 +73,14 @@ export default function Tests() {
               <select id="tr" value={f.role} onChange={set('role')}>{JOB_ROLES.map((r) => <option key={r}>{r}</option>)}</select>
             </div>
             <div className="field">
-              <label>Technologies (questions are drawn at random from these)</label>
+              <div className="row">
+                <label className="sp">Technologies (questions are drawn at random from these)</label>
+                {techs.length > 0 && (
+                  <button type="button" className="btn sm" onClick={() => setF({ ...f, techs: f.techs.length === techs.length ? [] : techs.map((x) => x.tech) })}>
+                    {f.techs.length === techs.length ? 'Clear all' : 'Select all'}
+                  </button>
+                )}
+              </div>
               <div className="row">
                 {techs.map((t) => (
                   <label className="chk" key={t.tech}>

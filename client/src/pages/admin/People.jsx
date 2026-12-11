@@ -174,7 +174,7 @@ export default function People() {
                   <div className="field">
                     <label htmlFor="ut">Technology{f.role === 'candidate' ? '' : ' (optional)'}</label>
                     <input id="ut" list="tech-opts" required={f.role === 'candidate'} value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} placeholder="Pick or type" />
-                    <datalist id="tech-opts">{techOpts.map((t) => <option key={t} value={t} />)}</datalist>
+                    <datalist id="tech-opts"><option value="All technologies" />{techOpts.map((t) => <option key={t} value={t} />)}</datalist>
                   </div>
                 </div>
               )}
@@ -221,7 +221,12 @@ export default function People() {
               {curTest && (
                 <>
                   <div className="field">
-                    <label>Technologies (applies to everyone selected)</label>
+                    <div className="row">
+                      <label className="sp">Technologies (applies to everyone selected)</label>
+                      <button type="button" className="btn sm" onClick={() => setInv({ ...inv, techs: pickedTechs.length === curTest.techs.length ? [] : [...curTest.techs] })}>
+                        {pickedTechs.length === curTest.techs.length ? 'Clear all' : 'Select all'}
+                      </button>
+                    </div>
                     <div className="row" style={{ flexWrap: 'wrap' }}>
                       {curTest.techs.map((t) => (
                         <label className="chk" key={t}><input type="checkbox" checked={pickedTechs.includes(t)} onChange={() => toggleTech(t)} />{t}</label>
