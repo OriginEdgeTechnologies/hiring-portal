@@ -1,0 +1,70 @@
+import 'dotenv/config';
+import dns from 'node:dns';
+// Some networks/routers fail SRV lookups needed by mongodb+srv:// URIs. Override DNS if asked.
+if (process.env.DNS_SERVERS) dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import helmet from 'helmet';
+import { requireAuth, requirePasswordSet } from './middleware/auth.js';
+import authRoutes from './routes/auth.js';
+import adminRoutes from './routes/admin.js';
+import resultRoutes from './routes/results.js';
+import examRoutes from './routes/exam.js';
+import { startWatchdog } from './services/attempts.js';
+import { User, Question, Test } from './models/index.js';
+
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET is missing. Copy .env.example to .env and fill it in.');
+  process.exit(1);
+}
+
+const app = express();
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
+// CLIENT_URL may include a path (https://site.com/hiring); CORS only wants the origin.
+const corsOrigin = (() => { try { return new URL(process.env.CLIENT_URL || 'http://localhost:5173').origin; } catch { return 'http://localhost:5173'; } })();
+app.use(cors({ origin: corsOrigin }));
+app.use(express.json({ limit: '1mb' })); // snapshots are small JPEGs
+
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', requireAuth, requirePasswordSet, adminRoutes);
+app.use('/api/results', requireAuth, requirePasswordSet, resultRoutes);
+app.use('/api/exam', requireAuth, requirePasswordSet, examRoutes);
+
+// In production, serve the built React app from the same server.
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get(/^\/(?!api).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (err.name === 'CastError') return res.status(400).json({ error: 'Invalid id' });
+  res.status(500).json({ error: 'Something went wrong' });
+});
+
+const port = Number(process.env.PORT || 5000);
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(async () => {
+    // Candidates sign in with email + phone number and are never asked to set a new password.
+    await User.updateMany({ role: 'candidate', mustChangePassword: true }, { mustChangePassword: false });
+    // Job roles were renamed: carry existing questions, tests and people over.
+    for (const [from, to] of [['Backend', 'Backend Developer'], ['HR', 'HR Recruiter']]) {
+      await Question.updateMany({ role: from }, { role: to });
+      await Test.updateMany({ role: from }, { role: to });
+      await User.updateMany({ jobRole: from }, { jobRole: to });
+    }
+    startWatchdog();
+    app.listen(port, () => console.log(`OriginEdge hiring API on http://localhost:${port}`));
+  })
+  .catch((e) => {
+    console.error('MongoDB connection failed:', e.message);
+    process.exit(1);
+  });
