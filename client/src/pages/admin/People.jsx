@@ -26,10 +26,10 @@ export default function People() {
     api('/admin/tests').then(setTests);
   }, []);
   const cands = users.filter((u) => u.role === 'candidate' && u.active);
-  const curTest = tests.find((t) => t._id === inv.testId) || tests[0];
+  // The job-role filter decides which tests are offered: pick BA and only BA tests are listed.
+  const testList = roleF ? tests.filter((t) => t.role === roleF) : tests;
+  const curTest = testList.find((t) => t._id === inv.testId) || testList[0];
   const pickedTechs = inv.techs || curTest?.techs || [];
-  // Pick the test's own job role by default, so "Select all" invites everyone for that role at once.
-  useEffect(() => { if (curTest?.role) setRoleF(curTest.role); }, [curTest?._id]);
   const shownCands = cands.filter((u) => (!roleF || u.jobRole === roleF) && `${u.name} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
   const toggleCand = (id) => setInv((p) => ({ ...p, candidateIds: p.candidateIds.includes(id) ? p.candidateIds.filter((x) => x !== id) : [...p.candidateIds, id] }));
   const allShown = shownCands.length > 0 && shownCands.every((u) => inv.candidateIds.includes(u._id));
@@ -193,7 +193,7 @@ export default function People() {
             <form onSubmit={invite}>
               <div className="field">
                 <label htmlFor="ic">Candidates ({inv.candidateIds.length} selected)</label>
-                <select aria-label="Filter by job role" value={roleF} onChange={(e) => setRoleF(e.target.value)} style={{ marginBottom: 6 }}>
+                <select aria-label="Filter by job role" value={roleF} onChange={(e) => { setRoleF(e.target.value); setInv((p) => ({ ...p, candidateIds: [], testId: '', techs: null, duration: '', startsAt: '' })); }} style={{ marginBottom: 6 }}>
                   <option value="">All job roles ({cands.length})</option>
                   {JOB_ROLES.map((r) => <option key={r} value={r}>{r} ({cands.filter((u) => u.jobRole === r).length})</option>)}
                 </select>
@@ -209,7 +209,8 @@ export default function People() {
               <div className="field">
                 <label htmlFor="it">Test</label>
                 <select id="it" value={inv.testId} onChange={(e) => setInv({ ...inv, testId: e.target.value, techs: null, duration: '', startsAt: '' })}>
-                  {tests.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}
+                  {testList.map((t) => <option key={t._id} value={t._id}>{t.title}{roleF ? '' : ` (${t.role})`}</option>)}
+                  {!testList.length && <option value="">{roleF ? `No ${roleF} test yet` : 'No tests yet'}</option>}
                 </select>
               </div>
               {curTest && (
@@ -238,7 +239,7 @@ export default function People() {
                   </div>
                 </>
               )}
-              <button className="btn pri" disabled={sending || !inv.candidateIds.length || !tests.length || !pickedTechs.length}>{sending ? 'Sending…' : <><Icon name="send" />{`Send invite${inv.candidateIds.length > 1 ? `s to ${inv.candidateIds.length} candidates` : ''}`}</>}</button>
+              <button className="btn pri" disabled={sending || !inv.candidateIds.length || !curTest || !pickedTechs.length}>{sending ? 'Sending…' : <><Icon name="send" />{`Send invite${inv.candidateIds.length > 1 ? `s to ${inv.candidateIds.length} candidates` : ''}`}</>}</button>
               <p className="mut" style={{ fontSize: 14 }}>Each candidate gets an invite email and sees the test after signing in. Anyone already invited to this test is skipped.</p>
             </form>
           </div>
