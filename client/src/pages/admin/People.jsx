@@ -201,7 +201,7 @@ export default function People() {
                 <label className="chk" style={{ marginTop: 6 }}><input type="checkbox" checked={allShown} onChange={toggleAll} disabled={!shownCands.length} /><b>Select all {shownCands.length} shown{roleF ? ` (${roleF})` : ''}</b></label>
                 <div style={{ maxHeight: 200, overflow: 'auto', border: '1px solid var(--ln)', borderRadius: 10, padding: '4px 10px' }}>
                   {shownCands.map((u) => (
-                    <label className="chk" key={u._id}><input type="checkbox" checked={inv.candidateIds.includes(u._id)} onChange={() => toggleCand(u._id)} />{u.name} · {u.email}{u.jobRole ? ` · ${u.jobRole}` : ''}{u.tech ? ` / ${u.tech}` : ''}</label>
+                    <label className="chk" key={u._id}><input type="checkbox" checked={inv.candidateIds.includes(u._id)} onChange={() => toggleCand(u._id)} /><span><b>{u.name}</b><br /><small>{u.email}{u.jobRole ? ` · ${u.jobRole}` : ''}</small></span></label>
                   ))}
                   {!shownCands.length && <p className="mut" style={{ fontSize: 14 }}>No candidates found for this job role. Set each candidate's job role when adding them.</p>}
                 </div>

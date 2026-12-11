@@ -39,7 +39,7 @@ input,select,textarea{width:100%;min-height:42px;padding:8px 12px;border-radius:
 input:hover,select:hover,textarea:hover{border-color:#b5bec8}
 input:focus,select:focus,textarea:focus{border-color:var(--ac)}
 textarea{min-height:110px;resize:vertical}
-.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:34px}.chk input{width:18px;min-height:18px;accent-color:var(--ac)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;min-height:34px;padding:4px 0;line-height:1.4}.chk input{width:18px;height:18px;min-height:18px;flex:none;margin-top:2px;accent-color:var(--ac)}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{flex:1}
@@ -93,7 +93,7 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .pal{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:8px;align-content:start}
 .pal button{width:44px;height:44px;border-radius:10px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:600}.pal .a{background:var(--ac);border-color:var(--ac);color:#fff}.pal .f{border:2px solid var(--amber)}.pal .c{outline:3px solid var(--acl);outline-offset:1px}
 .opt{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--ln);border-radius:10px;margin-bottom:10px;cursor:pointer;background:#fff}.opt:hover{border-color:var(--ac)}
-.opt input{width:20px;min-height:20px;accent-color:var(--ac)}.opt:has(input:checked){border-color:var(--ac);background:var(--acs)}
+.opt input{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--ac)}.opt:has(input:checked){border-color:var(--ac);background:var(--acs)}
 .qtext{font-size:19px;font-weight:500;margin:6px 0 18px;line-height:1.4}
 .gauge{position:relative;height:46px;border-bottom:2px solid var(--ink);margin:6px 0 26px}.gauge span{position:absolute;bottom:0;width:1px;height:12px;background:var(--ink)}.gauge em{position:absolute;bottom:-22px;transform:translateX(-50%);font-size:12px;font-style:normal;color:var(--mut)}.gauge .ptr{position:absolute;bottom:0;width:4px;height:46px;background:var(--ac);border-radius:2px;transform:translateX(-2px)}
 .snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.snaps figure{margin:0}.snaps img{width:100%;border-radius:8px;display:block;background:#000}.snaps figcaption{font-size:12px;color:var(--mut)}
