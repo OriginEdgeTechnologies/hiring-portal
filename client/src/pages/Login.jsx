@@ -10,6 +10,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false); // show the password while typing
 
   if (user) return <Navigate to={user.mustChangePassword ? '/change-password' : HOME[user.role]} replace />;
 
@@ -41,7 +42,9 @@ export default function Login() {
             </div>
             <div className="field">
               <label htmlFor="lp">Password</label>
-              <div className="ico-in"><Icon name="lock" /><input id="lp" type="password" required autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+              <div className="ico-in"><Icon name="lock" /><input id="lp" type={show ? 'text' : 'password'} required autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" className="tog" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
+              </div>
             </div>
             {err && <p className="err">{err}</p>}
             <button className="btn pri" style={{ width: '100%' }} disabled={busy}>{busy ? 'Signing in…' : <><Icon name="lock" />Sign in</>}</button>

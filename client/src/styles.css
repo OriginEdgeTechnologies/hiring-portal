@@ -111,3 +111,7 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 
 /* Sign-in page: just the ID and password, centred */
 .login.solo{grid-template-columns:minmax(0,440px);justify-content:center;margin-top:clamp(0px,6vh,60px)}
+.ico-in .tog{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.ico-in .tog:hover{color:var(--ac);background:var(--acs)}
+.ico-in .tog .ic{position:static;transform:none;pointer-events:none;width:20px;height:20px;color:inherit}
+.ico-in:has(.tog) input{padding-right:46px}
