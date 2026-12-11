@@ -25,9 +25,18 @@ if (!process.env.JWT_SECRET) {
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
-// CLIENT_URL may include a path (https://site.com/hiring); CORS only wants the origin.
-const corsOrigin = (() => { try { return new URL(process.env.CLIENT_URL || 'http://localhost:5173').origin; } catch { return 'http://localhost:5173'; } })();
-app.use(cors({ origin: corsOrigin }));
+// CLIENT_URL may be one or more addresses (comma separated) and may include a path (https://site.com/hiring).
+// CORS only wants origins, and the www / non-www versions of a site count as different origins, so allow both.
+const allowedOrigins = new Set();
+for (const u of (process.env.CLIENT_URL || 'http://localhost:5173').split(',')) {
+  try {
+    const o = new URL(u.trim()).origin;
+    allowedOrigins.add(o);
+    const host = new URL(o).hostname;
+    if (host !== 'localhost' && !/^[\d.]+$/.test(host)) allowedOrigins.add(o.replace(host, host.startsWith('www.') ? host.slice(4) : 'www.' + host));
+  } catch { /* ignore a bad entry */ }
+}
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)) }));
 app.use(express.json({ limit: '1mb' })); // snapshots are small JPEGs
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
