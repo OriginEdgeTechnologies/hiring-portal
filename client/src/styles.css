@@ -108,3 +108,6 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .sched{display:flex;gap:14px;align-items:center}
 .sched .ki{width:48px;height:48px;border-radius:12px;background:var(--wb);color:var(--warn);display:grid;place-items:center;flex:none}
 .sched .ki .ic{width:24px;height:24px}
+
+/* Sign-in page: just the ID and password, centred */
+.login.solo{grid-template-columns:minmax(0,440px);justify-content:center;margin-top:clamp(0px,6vh,60px)}
