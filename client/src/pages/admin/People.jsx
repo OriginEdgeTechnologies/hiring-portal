@@ -13,7 +13,6 @@ export default function People() {
   const [tests, setTests] = useState([]);
   const blank = { name: '', email: '', phone: '', role: 'candidate', jobRole: 'Backend Developer', tech: '' };
   const [f, setF] = useState(blank);
-  const [techOpts, setTechOpts] = useState([]);
   const [inv, setInv] = useState({ candidateIds: [], testId: '', techs: null, duration: '', startsAt: '' }); // techs null = all of the test's, duration '' = test default
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -26,11 +25,6 @@ export default function People() {
     load();
     api('/admin/tests').then(setTests);
   }, []);
-  // Technologies known for the chosen job role (from the question bank); free typing is allowed too
-  useEffect(() => {
-    if (f.role === 'admin') return;
-    api(`/admin/techs?role=${f.jobRole}`).then((t) => setTechOpts(t.map((x) => x.tech))).catch(() => setTechOpts([]));
-  }, [f.jobRole, f.role]);
   const cands = users.filter((u) => u.role === 'candidate' && u.active);
   const curTest = tests.find((t) => t._id === inv.testId) || tests[0];
   const pickedTechs = inv.techs || curTest?.techs || [];
@@ -176,11 +170,6 @@ export default function People() {
                       {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
                     </select>
                   </div>
-                  <div className="field">
-                    <label htmlFor="ut">Technology{f.role === 'candidate' ? '' : ' (optional)'}</label>
-                    <input id="ut" list="tech-opts" required={f.role === 'candidate'} value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} placeholder="Pick or type" />
-                    <datalist id="tech-opts"><option value="All technologies" />{techOpts.map((t) => <option key={t} value={t} />)}</datalist>
-                  </div>
                 </div>
               )}
               {err && <p className="err">{err}</p>}
@@ -270,7 +259,6 @@ export default function People() {
                     {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
                   </select>
                 </div>
-                <div className="field"><label htmlFor="et">Technology</label><input id="et" value={edit.tech} onChange={(e) => setEdit({ ...edit, tech: e.target.value })} placeholder="e.g. Node.js" /></div>
               </div>
             )}
             <div className="row"><button className="btn pri">Save</button><button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button></div>

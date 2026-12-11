@@ -36,7 +36,6 @@ function readPerson(b, role) {
     jobRole = JOB_ROLES.find((x) => x.toLowerCase() === clean(b.jobRole).toLowerCase()) || '';
     tech = clean(b.tech);
     if (role === 'candidate' && !jobRole) throw new Error('Pick the job role for this candidate');
-    if (role === 'candidate' && !tech) throw new Error('Pick the technology for this candidate');
   }
   return { phone, jobRole, tech };
 }
