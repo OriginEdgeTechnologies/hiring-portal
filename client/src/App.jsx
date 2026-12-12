@@ -12,6 +12,7 @@ import Results from './pages/Results.jsx';
 import Report from './pages/Report.jsx';
 import MyTests from './pages/candidate/MyTests.jsx';
 import TakeTest from './pages/candidate/TakeTest.jsx';
+import ResumeUpload from './pages/candidate/ResumeUpload.jsx';
 
 const TABS = {
   admin: [['/dashboard', 'Dashboard', 'dashboard'], ['/tests', 'Tests', 'tests'], ['/questions', 'Question bank', 'questions'], ['/people', 'People & invites', 'people'], ['/results', 'Results', 'results'], ['/emails', 'Emails', 'mail']],
@@ -43,6 +44,12 @@ function RequirePerm({ perms }) {
     );
   }
   return <Outlet />;
+}
+
+// A candidate submits their resume before any test is shown.
+function ResumeGate() {
+  const { user } = useAuth();
+  return user.needsResume ? <ResumeUpload /> : <Outlet />;
 }
 
 function Shell() {
@@ -80,7 +87,9 @@ export default function App() {
         <Route element={<RequireAuth />}>
           {/* The exam runs outside the shell, full screen */}
           <Route element={<RequirePerm perms={['test.take_own']} />}>
-            <Route path="/test/:id" element={<TakeTest />} />
+            <Route element={<ResumeGate />}>
+              <Route path="/test/:id" element={<TakeTest />} />
+            </Route>
           </Route>
           <Route element={<Shell />}>
             <Route element={<RequirePerm perms={['results.view_all']} />}>
@@ -103,7 +112,9 @@ export default function App() {
               <Route path="/report/:id" element={<Report />} />
             </Route>
             <Route element={<RequirePerm perms={['test.take_own']} />}>
-              <Route path="/my-tests" element={<MyTests />} />
+              <Route element={<ResumeGate />}>
+                <Route path="/my-tests" element={<MyTests />} />
+              </Route>
             </Route>
           </Route>
         </Route>

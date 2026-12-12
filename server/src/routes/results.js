@@ -3,6 +3,7 @@ import { Attempt, Question, Snapshot, Test, User } from '../models/index.js';
 import { permit } from '../middleware/auth.js';
 import { can } from '../config/permissions.js';
 import { grade, integrity } from '../services/attempts.js';
+import { sendResume } from '../services/resume.js';
 
 const r = Router();
 
@@ -33,10 +34,16 @@ r.get('/', permit('results.view_all', 'results.view_assigned'), async (req, res)
   res.json(list);
 });
 
+// The candidate's resume, for the admin and the interviewer assigned to this test.
+r.get('/:id/resume', permit('results.view_all', 'results.view_assigned'), async (req, res) => {
+  const attempt = await loadAllowed(req, res);
+  if (attempt) await sendResume(res, attempt.candidate);
+});
+
 r.get('/:id', permit('results.view_all', 'results.view_assigned'), async (req, res) => {
   const attempt = await loadAllowed(req, res);
   if (!attempt) return;
-  await attempt.populate([{ path: 'candidate', select: 'name email' }, { path: 'test' }, { path: 'reviewedBy', select: 'name' }]);
+  await attempt.populate([{ path: 'candidate', select: 'name email resumeAt' }, { path: 'test' }, { path: 'reviewedBy', select: 'name' }]);
   const questions = await Question.find({ _id: { $in: attempt.questions } }).select('+answerIndex');
   const order = new Map(attempt.questions.map((id, i) => [String(id), i]));
   questions.sort((a, b) => order.get(String(a._id)) - order.get(String(b._id)));

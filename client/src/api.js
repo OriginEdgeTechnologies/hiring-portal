@@ -33,5 +33,18 @@ export async function apiImage(path) {
   return URL.createObjectURL(await res.blob());
 }
 
+// Downloads a protected file (a resume) with the sign-in token.
+export async function apiDownload(path, fallbackName) {
+  const res = await fetch(API + path, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Download failed');
+  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('content-disposition') || '');
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name ? decodeURIComponent(name[1]) : fallbackName });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 // Tiny global toast
 export const toast = (msg) => window.dispatchEvent(new CustomEvent('oe-toast', { detail: msg }));

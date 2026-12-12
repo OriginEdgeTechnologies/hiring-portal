@@ -6,6 +6,7 @@ import { ROLES, JOB_ROLES } from '../config/permissions.js';
 import { sendMail, emailMethod } from '../utils/mailer.js';
 import { credentialsEmail, inviteEmail, assignmentEmail } from '../utils/templates.js';
 import { tempPassword } from '../services/attempts.js';
+import { sendResume } from '../services/resume.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
@@ -95,6 +96,8 @@ r.post('/users/bulk', permit('users.manage'), async (req, res) => {
   }
   res.json({ added: results.filter((x) => x.status === 'added').length, skipped: results.filter((x) => x.status === 'skipped').length, results });
 });
+
+r.get('/users/:id/resume', permit('users.manage'), (req, res) => sendResume(res, req.params.id));
 
 r.post('/users/:id/resend', permit('users.manage'), async (req, res) => {
   const user = await User.findById(req.params.id);

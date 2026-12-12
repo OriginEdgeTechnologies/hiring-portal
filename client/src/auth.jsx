@@ -40,10 +40,12 @@ export function AuthProvider({ children }) {
     setUser(d.user);
     return d.user;
   };
+  // Re-reads the signed-in user, e.g. after the resume is submitted
+  const refresh = async () => setUser((await api('/auth/me')).user);
   // Authorization check used by routes and buttons (the server checks again on every request)
   const can = useCallback((...perms) => !!user && perms.some((p) => user.permissions.includes(p)), [user]);
 
-  return <AuthCtx.Provider value={{ user, loading, login, logout, changePassword, can }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ user, loading, login, logout, changePassword, refresh, can }}>{children}</AuthCtx.Provider>;
 }
 
 export const useAuth = () => useContext(AuthCtx);

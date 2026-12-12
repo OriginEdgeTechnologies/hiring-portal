@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { Attempt, Question, Snapshot, Test } from '../models/index.js';
-import { permit } from '../middleware/auth.js';
+import { Attempt, Question, Resume, Snapshot, Test, User } from '../models/index.js';
+import { permit, forgetUser } from '../middleware/auth.js';
 import { finalize } from '../services/attempts.js';
 
 const r = Router();
@@ -25,7 +25,29 @@ const publicTest = (t, a) => ({ id: t._id, title: t.title, role: t.role, techs: 
 const opensAt = (t, a) => a?.startsAt || t?.startsAt || null;
 const notYet = (t, a) => { const o = opensAt(t, a); return !!o && new Date(o).getTime() > Date.now(); };
 
-r.get('/mine', async (req, res) => {
+// The first thing a candidate does is submit a resume. Until then no test is listed or started.
+const TYPES = {
+  pdf: { mime: 'application/pdf', magic: [0x25, 0x50, 0x44, 0x46] },
+  doc: { mime: 'application/msword', magic: [0xd0, 0xcf, 0x11, 0xe0] },
+  docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', magic: [0x50, 0x4b] },
+};
+const needResume = (req, res, next) => (req.user.resumeAt ? next() : res.status(403).json({ error: 'Submit your resume first', code: 'RESUME_REQUIRED' }));
+
+r.post('/resume', async (req, res) => {
+  const filename = String(req.body.filename || '').replace(/[\\/\r\n"]/g, '').slice(-120);
+  const type = TYPES[filename.split('.').pop().toLowerCase()];
+  if (!type) return res.status(400).json({ error: 'Upload a PDF or Word file (.pdf, .doc, .docx)' });
+  const data = Buffer.from(String(req.body.data || ''), 'base64');
+  if (!data.length) return res.status(400).json({ error: 'The file is empty' });
+  if (data.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'The file is too large. The limit is 2 MB.' });
+  if (!type.magic.every((b, i) => data[i] === b)) return res.status(400).json({ error: 'This file does not look like a real PDF or Word document' });
+  await Resume.findOneAndUpdate({ user: req.user._id }, { filename, contentType: type.mime, size: data.length, data, uploadedAt: new Date() }, { upsert: true });
+  await User.updateOne({ _id: req.user._id }, { resumeAt: new Date() });
+  forgetUser(req.user._id);
+  res.json({ ok: true });
+});
+
+r.get('/mine', needResume, async (req, res) => {
   const list = await Attempt.find({ candidate: req.user._id }).populate('test').select('test status techs duration startsAt startedAt endedAt endReason').sort({ createdAt: -1 });
   const serverNow = Date.now();
   res.json(list.map((a) => {
@@ -35,7 +57,7 @@ r.get('/mine', async (req, res) => {
   }));
 });
 
-r.post('/:id/start', async (req, res) => {
+r.post('/:id/start', needResume, async (req, res) => {
   const attempt = await own(req, res);
   if (!attempt) return;
   if (attempt.status === 'in_progress') {

@@ -36,7 +36,8 @@ for (const u of (process.env.CLIENT_URL || 'http://localhost:5173').split(',')) 
     if (host !== 'localhost' && !/^[\d.]+$/.test(host)) allowedOrigins.add(o.replace(host, host.startsWith('www.') ? host.slice(4) : 'www.' + host));
   } catch { /* ignore a bad entry */ }
 }
-app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)) }));
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)), exposedHeaders: ['Content-Disposition'] }));
+app.use('/api/exam/resume', express.json({ limit: '3mb' })); // resume upload (a 2 MB file is about 2.7 MB as base64)
 app.use(express.json({ limit: '1mb' })); // snapshots are small JPEGs
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
@@ -53,6 +54,7 @@ if (fs.existsSync(dist)) {
 }
 
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'The file is too large. The limit is 2 MB.' });
   console.error(err);
   if (err.name === 'CastError') return res.status(400).json({ error: 'Invalid id' });
   res.status(500).json({ error: 'Something went wrong' });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, apiImage, toast } from '../api.js';
+import { api, apiDownload, apiImage, toast } from '../api.js';
 import { Gauge, StatusPill, VerdictPill, fmtDate, fmtTime } from '../components/ui.jsx';
 
 function Snap({ attemptId, snap, start }) {
@@ -67,6 +67,7 @@ export default function Report() {
                 {a.test?.title} · {fmtDate(a.startedAt)}{a.endedAt && a.startedAt ? ` · ${fmtTime(new Date(a.endedAt) - start)} taken` : ''}
               </p>
             </div>
+            {a.candidate?.resumeAt && <button className="btn sm" onClick={() => apiDownload(`/results/${id}/resume`, 'resume').catch((e) => toast(e.message))}>Download resume</button>}
             <StatusPill status={a.status} />
           </div>
           {a.endReason && <p><b>Ended:</b> {a.endReason}</p>}

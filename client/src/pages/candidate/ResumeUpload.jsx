@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { api, toast } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import { Icon } from '../../components/ui.jsx';
+
+const MAX = 2 * 1024 * 1024;
+
+const toBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.readAsDataURL(file);
+  });
+
+// The first screen a candidate sees. Their tests appear after the resume is submitted.
+export default function ResumeUpload() {
+  const { user, refresh } = useAuth();
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const pick = (e) => {
+    const f = e.target.files[0] || null;
+    setFile(f);
+    setError(f && !/\.(pdf|docx?)$/i.test(f.name) ? 'Choose a PDF or Word file (.pdf, .doc, .docx)' : f && f.size > MAX ? 'The file is too large. The limit is 2 MB.' : '');
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!file || error || busy) return;
+    setBusy(true);
+    try {
+      await api('/exam/resume', { method: 'POST', body: { filename: file.name, data: await toBase64(file) } });
+      toast('Resume submitted');
+      await refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="band">
+      <div className="wrap" style={{ maxWidth: 560 }}>
+        <form className="card" onSubmit={submit}>
+          <h2><Icon name="upload" />Submit your resume</h2>
+          <p className="mut">Welcome, {user.name}. Upload your resume first. Your test details will show after you submit it.</p>
+          <div className="field">
+            <label htmlFor="cv">Resume (PDF or Word, up to 2 MB)</label>
+            <input id="cv" type="file" accept=".pdf,.doc,.docx" required onChange={pick} />
+          </div>
+          {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+          <button className="btn pri" disabled={!file || !!error || busy}><Icon name="upload" />{busy ? 'Uploading…' : 'Submit resume'}</button>
+        </form>
+      </div>
+    </div>
+  );
+}

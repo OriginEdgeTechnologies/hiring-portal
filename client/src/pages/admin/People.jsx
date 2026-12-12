@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, toast } from '../../api.js';
+import { api, toast, apiDownload } from '../../api.js';
 import { useAuth, ROLE_LABEL, JOB_ROLES } from '../../auth.jsx';
 import { Icon, Modal } from '../../components/ui.jsx';
 import CsvImport from '../../components/CsvImport.jsx';
@@ -133,6 +133,7 @@ export default function People() {
                   <td>
                     {String(u._id) !== String(me.id) && (
                       <div className="acts">
+                        {u.resumeAt && <button className="btn sm" onClick={() => apiDownload(`/admin/users/${u._id}/resume`, 'resume').catch((e) => toast(e.message))}><Icon name="upload" />Resume</button>}
                         <button className="btn sm" disabled={!!resending} onClick={() => resend(u)}><Icon name="mail" />{resending === u._id ? 'Sending…' : 'Resend login'}</button>
                         <button className="btn sm" onClick={() => setEdit({ orig: u, name: u.name, phone: u.phone || '', jobRole: u.jobRole || '', tech: u.tech || '' })}><Icon name="user" />Edit</button>
                         <button className="btn sm" onClick={() => toggle(u)}>{u.active ? 'Disable' : 'Enable'}</button>

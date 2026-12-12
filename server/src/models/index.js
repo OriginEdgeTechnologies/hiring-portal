@@ -13,6 +13,7 @@ const userSchema = new Schema(
     phone: { type: String, trim: true }, // digits only; this is the sign-in password for people added by an admin
     jobRole: { type: String, enum: [...JOB_ROLES, ''], default: '' },
     tech: { type: String, trim: true, default: '' },
+    resumeAt: Date, // when the candidate submitted their resume; tests stay hidden until then
     mustChangePassword: { type: Boolean, default: true },
     active: { type: Boolean, default: true },
     createdBy: ref('User'),
@@ -104,6 +105,16 @@ const emailLogSchema = new Schema(
   { timestamps: true }
 );
 
+// Kept apart from the user record so listing people never loads the files.
+const resumeSchema = new Schema({
+  user: { ...ref('User'), required: true, unique: true },
+  filename: String,
+  contentType: String,
+  size: Number,
+  data: Buffer,
+  uploadedAt: { type: Date, default: Date.now },
+});
+export const Resume = model('Resume', resumeSchema);
 export const User = model('User', userSchema);
 export const Question = model('Question', questionSchema);
 export const Test = model('Test', testSchema);

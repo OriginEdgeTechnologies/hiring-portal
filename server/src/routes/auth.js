@@ -16,6 +16,7 @@ const publicUser = (u) => ({
   email: u.email,
   role: u.role,
   mustChangePassword: u.role === 'candidate' ? false : u.mustChangePassword, // candidates keep their phone-number password
+  needsResume: u.role === 'candidate' && !u.resumeAt,
   permissions: PERMS[u.role],
 });
 
