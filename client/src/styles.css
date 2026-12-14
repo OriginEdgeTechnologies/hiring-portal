@@ -59,7 +59,8 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .tabs a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:500;font-size:14px;text-decoration:none}
 .tabs a:hover{color:var(--ac)}.tabs a.active{color:var(--ac);border-color:var(--ac);background:linear-gradient(#fff,var(--acs))}
 .split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:1050px){.split{grid-template-columns:1fr}}
+.split.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1050px){.split,.split.even{grid-template-columns:1fr}}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .person b{display:block}.person small{display:block;word-break:break-word}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-bottom:18px}
