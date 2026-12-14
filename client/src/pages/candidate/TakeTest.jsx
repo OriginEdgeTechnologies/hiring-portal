@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, toast } from '../../api.js';
 import { Logo, Modal, fmtTime } from '../../components/ui.jsx';
+import QuestionPalette from '../../components/QuestionPalette.jsx';
 
 /*
   Proctored test: system check → running → done.
@@ -317,16 +318,7 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
       </header>
       <div className="exb">
         <aside>
-          <p className="mut" style={{ margin: '0 0 8px', fontSize: 14 }}>Questions</p>
-          <div className="pal">
-            {questions.map((x, j) => (
-              <button key={x._id} onClick={() => setIdx(j)} aria-label={`Question ${j + 1}`}
-                className={`${answers[x._id] != null && answers[x._id] !== '' ? 'a' : ''} ${flags.includes(x._id) ? 'f' : ''} ${j === idx ? 'c' : ''}`}>
-                {j + 1}
-              </button>
-            ))}
-          </div>
-          <p className="mut" style={{ fontSize: 13, marginTop: 12 }}>Dark = answered · Gold ring = marked for review</p>
+          <QuestionPalette questions={questions} answers={answers} flags={flags} idx={idx} setIdx={setIdx} />
         </aside>
         <main>
           <div className="card">

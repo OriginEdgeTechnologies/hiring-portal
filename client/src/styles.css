@@ -88,10 +88,12 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .pips{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--mut)}.pips i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ln)}.pips i.on{background:var(--bad);border-color:var(--bad)}
 #cam{width:112px;height:84px;border-radius:10px;background:#000;object-fit:cover;border:2px solid var(--ok)}
 .camoff{width:112px;height:84px;border-radius:10px;background:var(--pn2);display:grid;place-items:center;font-size:12px;text-align:center;color:var(--mut);border:2px dashed var(--ln)}
-.exb{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;padding:18px max(3vw,14px);max-width:1240px;width:100%;margin:0 auto}
+.exb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:18px max(3vw,14px);max-width:1240px;width:100%;margin:0 auto}
 @media(max-width:760px){.exb{grid-template-columns:1fr}}
-.pal{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:8px;align-content:start}
-.pal button{width:44px;height:44px;border-radius:10px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:600}.pal .a{background:var(--ac);border-color:var(--ac);color:#fff}.pal .f{border:2px solid var(--amber)}.pal .c{outline:3px solid var(--acl);outline-offset:1px}
+.pal{display:grid;gap:6px;align-content:start}
+.pal button{width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:600}.pal .a{background:var(--ac);border-color:var(--ac);color:#fff}.pal .f{border:2px solid var(--amber)}.pal .c{outline:3px solid var(--acl);outline-offset:1px}
+.palnav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;font-size:13px;color:var(--mut)}
+.palkey{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:2px solid var(--ink);display:grid;gap:6px;font-size:13px;color:var(--mut)}.palkey li{display:flex;align-items:center;gap:8px}.palkey i{width:16px;height:16px;border-radius:5px;flex:none}.palkey i.a{background:var(--ac)}.palkey i.f{border:2px solid var(--amber)}
 .opt{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--ln);border-radius:10px;margin-bottom:10px;cursor:pointer;background:#fff}.opt:hover{border-color:var(--ac)}
 .opt input{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--ac)}.opt:has(input:checked){border-color:var(--ac);background:var(--acs)}
 .qtext{font-size:19px;font-weight:500;margin:6px 0 18px;line-height:1.4}
