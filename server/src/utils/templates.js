@@ -25,24 +25,20 @@ const pack = (subject, title, lines, button) => ({
   html: layout(title, lines, button),
 });
 
+const RESUME_LINE = 'After signing in, upload your resume (PDF or Word, max 2 MB). Your test shows after that.';
+
 export function credentialsEmail(user, tempPassword, extraLine) {
+  const candidate = user.role === 'candidate';
   return pack(
     'Your OriginEdge hiring portal login',
-    `Welcome, ${user.name}`,
+    `Hi ${user.name}`,
     [
-      `You have been added to the OriginEdge hiring portal as ${ROLE_LABEL[user.role]}.`,
-      '',
-      `Login ID (email): ${user.email}`,
-      `Password (your phone number): ${tempPassword}`,
-      user.jobRole || user.tech ? `Job role: ${[user.jobRole, user.tech].filter(Boolean).join(' · ')}` : '',
-      '',
-      user.role === 'candidate' ? 'Sign in with your email and phone number. There is nothing to set up.' : 'You will be asked to set your own password the first time you sign in.',
-      extraLine || '',
-      '',
-      'Regards,',
-      'OriginEdge Talent Team',
-    ],
-    { label: 'Sign in to the portal', href: `${portal()}/login` }
+      `Login ID: ${user.email}`,
+      `Password: ${tempPassword} (your phone number)`,
+      candidate ? (user.resumeAt ? null : RESUME_LINE) : `You are added as ${ROLE_LABEL[user.role]}. Set your own password at first sign-in.`,
+      extraLine || null,
+    ].filter(Boolean),
+    { label: 'Sign in', href: `${portal()}/login` }
   );
 }
 
@@ -54,38 +50,18 @@ export function inviteEmail(candidate, test) {
   const start = test.startsAt ? new Date(test.startsAt) : null;
   const joinBy = start ? new Date(start.getTime() - 10 * 60_000) : null; // everyone should be in 10 minutes early
   return pack(
-    `Your OriginEdge assessment: ${test.title}${start ? ` · ${istDate(start)}, ${istTime(start)} IST` : ''}`,
-    `You're invited: ${test.title}`,
+    `Your OriginEdge test: ${test.title}${start ? ` · ${istDate(start)}, ${istTime(start)} IST` : ''}`,
+    `Hi ${candidate.name}, you're invited`,
     [
-      `Hi ${candidate.name},`,
+      `Test: ${test.title} · ${test.count} questions · ${test.duration} minutes`,
+      start ? `When: ${istDate(start)}, ${istTime(start)} IST (join by ${istTime(joinBy)})` : 'When: open now',
+      `Login ID: ${candidate.email}`,
+      `Password: ${candidate.phone ? `${candidate.phone} (your phone number)` : 'your registered phone number'}`,
       '',
-      `You are invited to take the "${test.title}" assessment.`,
-      '',
-      'YOUR DETAILS',
-      `Name: ${candidate.name}`,
-      `Login ID (email): ${candidate.email}`,
-      candidate.phone ? `Password (your phone number): ${candidate.phone}` : 'Password: your registered phone number',
-      candidate.jobRole ? `Job role: ${candidate.jobRole}` : '',
-      candidate.tech ? `Technology: ${candidate.tech}` : '',
-      '',
-      'YOUR TEST',
-      `Test: ${test.title}`,
-      start ? `Date: ${istDate(start)}` : 'Date: open now',
-      start ? `Start time: ${istTime(start)} IST` : '',
-      joinBy ? `Please join by: ${istTime(joinBy)} IST (10 minutes before the start)` : '',
-      `Duration: ${test.duration} minutes · ${test.count} questions`,
-      test.techs?.length ? `Topics: ${test.techs.join(', ')}` : '',
-      '',
-      start
-        ? `Sign in at least 10 minutes before the start time (${istTime(joinBy)} IST) to check your camera and internet. The test appears on your page at ${istTime(start)} IST.`
-        : 'The test is open now. Sign in to start.',
-      `${test.camera ? 'A live camera is required. ' : ''}${test.fullscreen ? 'The test runs in fullscreen. ' : ''}Switching tabs or leaving the window is recorded, and the test closes on violation ${test.maxStrikes}.`,
-      'Please use a laptop with Chrome and a working webcam.',
-      '',
-      'All the best,',
-      'OriginEdge Talent Team',
-    ],
-    { label: 'Open my tests', href: `${portal()}/login` }
+      candidate.resumeAt ? null : RESUME_LINE, // not repeated once it is uploaded
+      `Use a laptop with Chrome${test.camera ? ' and a webcam' : ''}. Do not switch tabs during the test.`,
+    ].filter((l) => l !== null),
+    { label: 'Open my test', href: `${portal()}/login` }
   );
 }
 
