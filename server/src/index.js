@@ -44,7 +44,7 @@ app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(or
 app.use('/api/exam/resume', express.json({ limit: '3mb' })); // resume upload (a 2 MB file is about 2.7 MB as base64)
 app.use(express.json({ limit: '1mb' })); // snapshots are small JPEGs
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.get('/api/health', (req, res) => res.json({ ok: true, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) })); // shows which release is running
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', requireAuth, requirePasswordSet, adminRoutes);
 app.use('/api/results', requireAuth, requirePasswordSet, resultRoutes);
