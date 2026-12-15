@@ -22,7 +22,7 @@ export default function MyTests() {
       <div className="wrap">
         <h1>Your tests</h1>
         {!list && <p className="mut">Loading…</p>}
-        {list?.length === 0 && <p className="mut">No tests assigned yet. You will get an email when you are invited.</p>}
+        {list?.length === 0 && <p className="mut">No test yet. You will get an email.</p>}
         <div className="g2">
           {list?.map((a) =>
             a.scheduled ? (
@@ -30,19 +30,19 @@ export default function MyTests() {
                 <span className="ki"><Icon name="calendar" /></span>
                 <div>
                   <h2 style={{ marginBottom: 2 }}>Your test is scheduled</h2>
-                  <p className="mut" style={{ margin: 0 }}>It will appear here on <b>{fmtDate(a.startsAt)}</b>. Stay signed in or come back at that time.</p>
+                  <p className="mut" style={{ margin: 0 }}>Your test will show here on <b>{fmtDate(a.startsAt)}</b>.</p>
                 </div>
               </div>
             ) : (
               <div className="card" key={a.id}>
                 <div className="row"><h2 className="sp">{a.test?.title}</h2><StatusPill status={a.status} /></div>
                 <p className="mut">
-                  <Icon name="questions" /> {a.test?.count} questions · <Icon name="clock" /> {a.test?.duration} minutes · <Icon name="camera" /> {a.test?.camera ? 'camera on' : 'no camera'} · {a.test?.fullscreen ? 'fullscreen' : 'windowed'}
+                  <Icon name="questions" /> {a.test?.count} questions · <Icon name="clock" /> {a.test?.duration} minutes · <Icon name="camera" /> {a.test?.camera ? 'camera on' : 'no camera'}
                 </p>
                 {a.status === 'invited' ? (
-                  <Link className="btn pri" to={`/test/${a.id}`}><Icon name="shield" />Begin system check</Link>
+                  <Link className="btn pri" to={`/test/${a.id}`}><Icon name="shield" />Start test</Link>
                 ) : (
-                  <p>{a.status === 'terminated' ? `This test was closed: ${a.endReason || 'rule violations'}.` : a.status === 'in_progress' ? 'This test was started. Opening it again will close it.' : 'Submitted. Your interviewer will review it.'}</p>
+                  <p>{a.status === 'terminated' ? `Test closed: ${a.endReason || 'rules were broken'}.` : a.status === 'in_progress' ? 'Test already started. Opening it again will close it.' : 'Test done. Thank you.'}</p>
                 )}
               </div>
             )

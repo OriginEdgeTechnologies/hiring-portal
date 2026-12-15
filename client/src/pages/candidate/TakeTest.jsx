@@ -45,8 +45,8 @@ export default function TakeTest() {
     if (starting) return; // a second click would count as "opened again" and close the test
     setErr('');
     const t = info.test;
-    if (!agree) { toast('Tick "I have read the rules and agree to be monitored" first'); return setErr('Tick the agreement box on the left (under the rules) to start.'); }
-    if (t.camera && !cam.stream) { toast('Turn on your camera first'); return setErr('Click "Turn on camera" first, then start.'); }
+    if (!agree) { toast('Tick "I agree to the rules" first'); return setErr('Tick "I agree to the rules" to start.'); }
+    if (t.camera && !cam.stream) { toast('Turn on your camera first'); return setErr('Turn on your camera, then start.'); }
     setStarting(true);
     // Fullscreen must be requested inside the click handler
     let fs = Promise.resolve(false);
@@ -88,24 +88,24 @@ export default function TakeTest() {
             <p className="mut">{t.count} questions · {t.duration} minutes</p>
             <h3>Rules</h3>
             <ul className="checks">
-              {t.fullscreen && <li>The test runs in fullscreen. Leaving fullscreen is a violation.</li>}
-              <li>Switching tabs, minimising or clicking outside the window is a violation.</li>
-              {t.camera && <li>Your camera stays on. Snapshots are taken during the test and on every violation.</li>}
-              <li>Copy, paste, right-click, screenshot keys and developer tools are blocked and logged.</li>
-              <li><b>You get {t.maxStrikes - 1} warning{t.maxStrikes - 1 === 1 ? '' : 's'}. Violation {t.maxStrikes} closes and submits the test.</b></li>
-              <li>Reloading, closing or reopening the page ends the test.</li>
+              <li>Stay on this page. Do not switch tabs.</li>
+              {t.fullscreen && <li>Stay in fullscreen.</li>}
+              {t.camera && <li>Keep your camera on.</li>}
+              <li>No copy or paste.</li>
+              <li>Do not reload or close the page.</li>
+              <li><b>{t.maxStrikes - 1} warning{t.maxStrikes - 1 === 1 ? '' : 's'} only. Then the test closes.</b></li>
             </ul>
-            {window.screen?.isExtended && <p className="pill warn">A second monitor is connected. Disconnect it before starting; it will be logged.</p>}
+            {window.screen?.isExtended && <p className="pill warn">Remove your second screen before you start.</p>}
             <label className="chk" style={{ marginTop: 10 }}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I have read the rules and agree to be monitored
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I agree to the rules
             </label>
           </div>
           <div className="card">
-            <h2>System check</h2>
+            <h2>Camera check</h2>
             {t.camera ? (
               <>
                 <Video stream={cam.stream} className="pv" />
-                <p className="mut" style={{ fontSize: 14 }}>{cam.stream ? 'Camera working.' : cam.err || 'Allow camera access to continue.'}</p>
+                <p className="mut" style={{ fontSize: 14 }}>{cam.stream ? 'Camera working.' : cam.err || 'Please allow the camera.'}</p>
                 <button className="btn" onClick={camOn} disabled={!!cam.stream}>{cam.stream ? 'Camera on' : 'Turn on camera'}</button>
               </>
             ) : (
@@ -116,7 +116,7 @@ export default function TakeTest() {
               <li>{agree ? '✓' : '✗'} Rules agreed</li>
             </ul>
             {err && <p className="err" role="alert"><b>{err}</b></p>}
-            <p style={{ marginTop: 16 }}><button className="btn pri" style={{ width: '100%' }} onClick={start} disabled={starting}>{starting ? 'Starting…' : `Start test${t.fullscreen ? ' in fullscreen' : ''}`}</button></p>
+            <p style={{ marginTop: 16 }}><button className="btn pri" style={{ width: '100%' }} onClick={start} disabled={starting}>{starting ? 'Starting…' : 'Start test'}</button></p>
           </div>
         </div>
       </div>
@@ -142,7 +142,7 @@ function Done({ result }) {
       <div className="wrap card" style={{ maxWidth: 640 }}>
         <Logo />
         <h1 style={{ marginTop: 16 }}>{closed ? 'Test closed' : 'Test submitted'}</h1>
-        <p>{closed ? `Your test was closed: ${result.reason || 'rule violations'}. Your answers so far were submitted and the interviewer can see the full log.` : 'Thank you. Your answers were submitted and your interviewer will review them.'}</p>
+        <p>{closed ? `Reason: ${result.reason || 'rules were broken'}. Your answers are saved.` : 'Thank you. Your answers are saved.'}</p>
         <Link className="btn" to="/my-tests">Back to my tests</Link>
       </div>
     </div>
@@ -358,17 +358,17 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
       {warning && (
         <Modal>
           <h2 style={{ color: 'var(--ac)' }}>{warning.strikes ? `Warning ${warning.strikes} of ${test.maxStrikes - 1}` : 'Return to fullscreen'}</h2>
-          <p><b>{warning.detail}.</b> This has been recorded{test.camera ? ' with a camera snapshot' : ''}.</p>
+          <p><b>{warning.detail}.</b> This is recorded.</p>
           {warning.strikes && (
-            <p>{test.maxStrikes - warning.strikes === 1 ? <b>One more violation will close and submit your test.</b> : `${test.maxStrikes - warning.strikes} more violations will close your test.`}</p>
+            <p>{test.maxStrikes - warning.strikes === 1 ? <b>One more mistake will close your test.</b> : `${test.maxStrikes - warning.strikes} more mistakes will close your test.`}</p>
           )}
-          <button className="btn pri" onClick={resume}>Return to the test</button>
+          <button className="btn pri" onClick={resume}>Go back to test</button>
         </Modal>
       )}
       {confirm && (
         <Modal onClose={() => setConfirm(false)}>
           <h2>Submit your test?</h2>
-          <p>{unanswered ? `${unanswered} question${unanswered > 1 ? 's are' : ' is'} unanswered.` : 'All questions answered.'} You cannot change answers after submitting.</p>
+          <p>{unanswered ? `${unanswered} question${unanswered > 1 ? 's are' : ' is'} unanswered.` : 'All questions answered.'} You cannot change them after this.</p>
           <div className="row"><button className="btn" onClick={() => setConfirm(false)}>Keep working</button><button className="btn pri" onClick={submit}>Submit</button></div>
         </Modal>
       )}

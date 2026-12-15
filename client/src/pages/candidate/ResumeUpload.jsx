@@ -46,7 +46,7 @@ export default function ResumeUpload() {
       <div className="wrap" style={{ maxWidth: 560 }}>
         <form className="card" onSubmit={submit}>
           <h2><Icon name="upload" />Submit your resume</h2>
-          <p className="mut">Welcome, {user.name}. Upload your resume first. Your test details will show after you submit it.</p>
+          <p className="mut">Hi {user.name}. Upload your resume to see your test.</p>
           <div className="field">
             <label htmlFor="cv">Resume (PDF or Word, up to 2 MB)</label>
             <input id="cv" type="file" accept=".pdf,.doc,.docx" required onChange={pick} />
