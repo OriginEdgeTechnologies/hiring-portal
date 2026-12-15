@@ -76,6 +76,9 @@ r.post('/:id/start', needResume, async (req, res) => {
     const j = Math.floor(Math.random() * (i + 1));
     [picked[i], picked[j]] = [picked[j], picked[i]];
   }
+  // Two start requests at the same moment: only the first one wins.
+  const claimed = await Attempt.updateOne({ _id: attempt._id, status: 'invited' }, { status: 'in_progress', lastBeat: new Date() });
+  if (!claimed.modifiedCount) return res.status(409).json({ error: 'This test is already starting' });
   const now = new Date();
   attempt.set({
     status: 'in_progress', startedAt: now, lastBeat: now,
@@ -119,7 +122,7 @@ r.post('/:id/event', async (req, res) => {
     attempt.lastStrikeAt = now;
     counted = true;
   }
-  attempt.events.push({ t: now, kind, detail });
+  if (attempt.events.length < 500) attempt.events.push({ t: now, kind, detail }); // the log cannot be flooded
   attempt.lastBeat = now;
   await attempt.save();
   if (counted && attempt.strikes >= test.maxStrikes) {
@@ -136,8 +139,10 @@ r.post('/:id/snapshot', async (req, res) => {
   if (!m) return res.status(400).json({ error: 'Bad image' });
   const data = Buffer.from(m[2], 'base64');
   if (data.length > 300_000) return res.status(413).json({ error: 'Image too large' });
-  if ((await Snapshot.countDocuments({ attempt: attempt._id })) >= 80) return res.json({ ok: true, skipped: true });
-  await Snapshot.create({ attempt: attempt._id, tag: String(req.body.tag || 'periodic').slice(0, 40), contentType: m[1], data });
+  // Timed photos stop at 65 so there is always room left for violation photos.
+  const tag = String(req.body.tag || 'periodic').slice(0, 40);
+  if ((await Snapshot.countDocuments({ attempt: attempt._id })) >= (tag === 'violation' ? 80 : 65)) return res.json({ ok: true, skipped: true });
+  await Snapshot.create({ attempt: attempt._id, tag, contentType: m[1], data });
   res.json({ ok: true });
 });
 

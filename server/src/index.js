@@ -6,6 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import 'express-async-errors'; // a failed request must answer with an error, never stop the server
 import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -21,6 +22,9 @@ if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing. Copy .env.example to .env and fill it in.');
   process.exit(1);
 }
+
+// Last safety net: log a stray error and keep serving, so one failure cannot end everyone's exam.
+process.on('unhandledRejection', (e) => console.error('[unhandled]', e));
 
 const app = express();
 app.set('trust proxy', 1);

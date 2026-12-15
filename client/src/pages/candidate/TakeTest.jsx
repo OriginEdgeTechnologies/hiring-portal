@@ -163,6 +163,7 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
   const ended = useRef(false);
   const lastStrike = useRef(0);
   const textTimer = useRef(null);
+  const latest = useRef({});
   const fd = useRef(null);
 
   const end = useCallback((status, reason) => {
@@ -252,7 +253,8 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
         if (n - lastDev > 30000) { lastDev = n; report('flag', 'Developer tools may be open'); }
       }
     }, 3000);
-    const snaps = setInterval(() => snap('periodic'), 15000);
+    // About 60 timed photos spread over the whole test (never closer than 15 seconds)
+    const snaps = setInterval(() => snap('periodic'), Math.max(15000, test.duration * 1000));
     const first = setTimeout(() => snap('start'), 1500);
     // Heartbeat: if it stops, the server closes the test after 45 seconds
     const beat = setInterval(() => {
@@ -262,7 +264,7 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
     }, 10000);
 
     return () => { offs.forEach((f) => f()); clearInterval(devtools); clearInterval(snaps); clearInterval(beat); clearTimeout(first); };
-  }, [id, report, snap, end, stream, exam.fsOK]);
+  }, [id, report, snap, end, stream, exam.fsOK, test.duration]);
 
   // Timer (synced to server time)
   useEffect(() => {
@@ -286,7 +288,19 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
 
   const q = questions[idx];
   if (!q) return <div className="band"><div className="wrap card"><p>This test has no questions. Please tell the admin.</p></div></div>;
-  const save = (qid, value) => api(`/exam/${id}/answer`, { method: 'PUT', body: { questionId: qid, value } }).catch((e) => e.status === 409 && toast(e.message));
+  // A weak network must not lose an answer: keep retrying, unless a newer answer replaced it.
+  const save = async (qid, value) => {
+    latest.current[qid] = value;
+    for (let n = 0; n < 6 && latest.current[qid] === value && !ended.current; n++) {
+      try {
+        return await api(`/exam/${id}/answer`, { method: 'PUT', body: { questionId: qid, value } });
+      } catch (e) {
+        if (e.status && e.status < 500 && e.status !== 429) return toast(e.message);
+        if (n === 1) toast('Internet problem. Saving your answer again…');
+        await new Promise((r) => setTimeout(r, 1500 * (n + 1)));
+      }
+    }
+  };
   const choose = (j) => { setAnswers({ ...answers, [q._id]: j }); save(q._id, j); };
   const type = (v) => {
     setAnswers({ ...answers, [q._id]: v });
