@@ -7,8 +7,10 @@ import { PERMS } from '../config/permissions.js';
 import { requireAuth, forgetUser } from '../middleware/auth.js';
 
 const r = Router();
+// On Render the visitor's own address arrives in this header (set by Cloudflare); req.ip is a proxy that changes per request.
+const clientIp = (req) => req.get('cf-connecting-ip') || req.ip;
 // Only failed attempts count, and per email + IP, so 100+ students sharing one WiFi (one public IP) are never locked out together.
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, keyGenerator: (req) => `${String(req.body?.email || '').trim().toLowerCase()}|${req.ip}`, validate: { ip: false }, message: { error: 'Too many attempts, try again in 15 minutes' } });
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, keyGenerator: (req) => `${String(req.body?.email || '').trim().toLowerCase()}|${clientIp(req)}`, validate: { ip: false }, message: { error: 'Too many attempts, try again in 15 minutes' } });
 
 const publicUser = (u) => ({
   id: u._id,
