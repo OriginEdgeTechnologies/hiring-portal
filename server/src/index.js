@@ -16,7 +16,8 @@ import adminRoutes from './routes/admin.js';
 import resultRoutes from './routes/results.js';
 import examRoutes from './routes/exam.js';
 import { startWatchdog } from './services/attempts.js';
-import { User, Question, Test } from './models/index.js';
+import { User, Question, Test, JobRole } from './models/index.js';
+import { JOB_ROLES } from './config/permissions.js';
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing. Copy .env.example to .env and fill it in.');
@@ -75,6 +76,12 @@ mongoose
       await Question.updateMany({ role: from }, { role: to });
       await Test.updateMany({ role: from }, { role: to });
       await User.updateMany({ jobRole: from }, { jobRole: to });
+    }
+    // Job roles are managed by the admin. First run: start with the usual list plus any role already in use.
+    if (!(await JobRole.countDocuments())) {
+      const used = [...(await Question.distinct('role')), ...(await Test.distinct('role')), ...(await User.distinct('jobRole'))];
+      const names = [...new Set([...JOB_ROLES, ...used].filter(Boolean))];
+      await JobRole.insertMany(names.map((name) => ({ name })), { ordered: false });
     }
     startWatchdog();
     app.listen(port, () => console.log(`OriginEdge hiring API on http://localhost:${port}`));

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { ROLES, JOB_ROLES } from '../config/permissions.js';
+import { ROLES } from '../config/permissions.js';
 
 const { Schema, model } = mongoose;
 const ref = (name) => ({ type: Schema.Types.ObjectId, ref: name });
@@ -11,7 +11,7 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, required: true },
     phone: { type: String, trim: true }, // digits only; this is the sign-in password for people added by an admin
-    jobRole: { type: String, enum: [...JOB_ROLES, ''], default: '' },
+    jobRole: { type: String, trim: true, default: '' },
     tech: { type: String, trim: true, default: '' },
     resumeAt: Date, // when the candidate submitted their resume; tests stay hidden until then
     mustChangePassword: { type: Boolean, default: true },
@@ -23,7 +23,7 @@ const userSchema = new Schema(
 
 const questionSchema = new Schema(
   {
-    role: { type: String, enum: JOB_ROLES, required: true, index: true },
+    role: { type: String, required: true, index: true },
     tech: { type: String, required: true, trim: true },
     type: { type: String, enum: ['mcq', 'text'], default: 'mcq' },
     text: { type: String, required: true },
@@ -38,7 +38,7 @@ const questionSchema = new Schema(
 const testSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
-    role: { type: String, enum: JOB_ROLES, required: true },
+    role: { type: String, required: true },
     techs: [String],
     count: { type: Number, default: 5, min: 1 },
     duration: { type: Number, default: 15, min: 1 }, // minutes
@@ -114,6 +114,8 @@ const resumeSchema = new Schema({
   data: Buffer,
   uploadedAt: { type: Date, default: Date.now },
 });
+const jobRoleSchema = new Schema({ name: { type: String, required: true, unique: true, trim: true } }, { timestamps: true });
+export const JobRole = model('JobRole', jobRoleSchema);
 export const Resume = model('Resume', resumeSchema);
 export const User = model('User', userSchema);
 export const Question = model('Question', questionSchema);

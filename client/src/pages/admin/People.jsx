@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, toast, apiDownload } from '../../api.js';
-import { useAuth, ROLE_LABEL, JOB_ROLES } from '../../auth.jsx';
+import { useAuth, ROLE_LABEL } from '../../auth.jsx';
+import { useJobRoles, JobRolesModal } from '../../components/JobRoles.jsx';
 import { Icon, Modal } from '../../components/ui.jsx';
 import CsvImport from '../../components/CsvImport.jsx';
 
@@ -8,6 +9,7 @@ const mailMsg = (to, email) =>
   !email ? '' : email.status === 'failed' ? `Email to ${to} FAILED: ${email.error}. Check the SMTP settings, then use Resend login.` : email.status === 'logged' ? `No SMTP configured: the email to ${to} was printed in the server console.` : `Login details emailed to ${to}.`;
 
 export default function People() {
+  const JOB_ROLES = useJobRoles();
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const blank = { name: '', email: '', phone: '', role: 'candidate', jobRole: '', tech: '' };
@@ -79,6 +81,7 @@ export default function People() {
       <div className="wrap card">
         <div className="row" style={{ marginBottom: 14 }}>
           <h2 className="sp" style={{ margin: 0 }}><Icon name="people" />People</h2>
+          <button className="btn" onClick={() => setPopup('roles')}><Icon name="tests" />Job roles</button>
           <button className="btn" onClick={() => setPopup('csv')}><Icon name="upload" />Import CSV</button>
           <button className="btn pri" onClick={openAdd}><Icon name="plus" />Add person</button>
         </div>
@@ -129,6 +132,7 @@ export default function People() {
         </div>
       </div>
 
+      {popup === 'roles' && <JobRolesModal onClose={() => setPopup(null)} />}
       {popup === 'add' && (
         <Modal onClose={() => setPopup(null)}>
           <h2><Icon name="plus" />Add a person</h2>

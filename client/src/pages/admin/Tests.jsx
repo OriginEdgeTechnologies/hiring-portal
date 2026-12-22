@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api, toast } from '../../api.js';
-import { JOB_ROLES } from '../../auth.jsx';
+import { useJobRoles } from '../../components/JobRoles.jsx';
 import { Icon, fmtDate } from '../../components/ui.jsx';
 
-const blank = { title: '', role: 'Backend Developer', techs: [], count: 5, duration: 15, maxStrikes: 3, camera: true, fullscreen: true, interviewer: '', startsAt: '' };
+const blank = { title: '', role: '', techs: [], count: 5, duration: 15, maxStrikes: 3, camera: true, fullscreen: true, interviewer: '', startsAt: '' };
 
 export default function Tests() {
+  const JOB_ROLES = useJobRoles();
   const [tests, setTests] = useState([]);
   const [ivs, setIvs] = useState([]);
   const [techs, setTechs] = useState([]);
@@ -22,8 +23,10 @@ export default function Tests() {
       setIvs(list);
     });
   }, []);
+  useEffect(() => { if (JOB_ROLES.length && !JOB_ROLES.includes(f.role)) setF((p) => ({ ...p, role: JOB_ROLES[0] })); }, [JOB_ROLES, f.role]);
   useEffect(() => {
-    api(`/admin/techs?role=${f.role}`).then((t) => {
+    if (!f.role) return;
+    api(`/admin/techs?role=${encodeURIComponent(f.role)}`).then((t) => {
       setTechs(t);
       setF((p) => ({ ...p, techs: t.map((x) => x.tech) }));
     });

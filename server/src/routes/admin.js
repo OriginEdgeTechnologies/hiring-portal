@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { User, Question, Test, Attempt, EmailLog } from '../models/index.js';
+import { User, Question, Test, Attempt, EmailLog, JobRole } from '../models/index.js';
 import { permit, forgetUser } from '../middleware/auth.js';
-import { ROLES, JOB_ROLES } from '../config/permissions.js';
+import { ROLES } from '../config/permissions.js';
 import { sendMail, emailMethod } from '../utils/mailer.js';
 import { credentialsEmail, inviteEmail, assignmentEmail } from '../utils/templates.js';
 import { tempPassword } from '../services/attempts.js';
@@ -10,6 +10,27 @@ import { sendResume } from '../services/resume.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
+
+/* ---------- Job roles (added by the admin) ---------- */
+const roleNames = async () => (await JobRole.find().sort({ name: 1 })).map((x) => x.name);
+const findRole = (names, v) => names.find((x) => x.toLowerCase() === clean(v).toLowerCase()) || '';
+r.get('/job-roles', permit('users.manage', 'questions.manage', 'tests.manage', 'candidates.invite'), async (req, res) => {
+  res.json(await roleNames());
+});
+r.post('/job-roles', permit('questions.manage', 'users.manage'), async (req, res) => {
+  const name = clean(req.body.name).replace(/\s+/g, ' ');
+  if (name.length < 2 || name.length > 40) return bad(res, 'Type a job role name (2 to 40 letters)');
+  if (findRole(await roleNames(), name)) return bad(res, 'That job role already exists');
+  await JobRole.create({ name });
+  res.status(201).json(await roleNames());
+});
+r.delete('/job-roles/:name', permit('questions.manage', 'users.manage'), async (req, res) => {
+  const name = req.params.name;
+  const used = (await Question.countDocuments({ role: name })) + (await Test.countDocuments({ role: name })) + (await User.countDocuments({ jobRole: name }));
+  if (used) return bad(res, 'This job role is in use by questions, tests or people. Remove those first');
+  await JobRole.deleteOne({ name });
+  res.json(await roleNames());
+});
 
 /* ---------- People ---------- */
 r.get('/users', permit('users.manage'), async (req, res) => {
@@ -28,13 +49,13 @@ async function emailCredentials(user, plain, sentBy) {
 // Sign-in = email + phone number. The phone number (digits only) is the password.
 const digitsOf = (v) => String(v || '').replace(/\D/g, '');
 const clean = (v) => String(v || '').trim();
-function readPerson(b, role) {
+async function readPerson(b, role) {
   const phone = digitsOf(b.phone);
   if (phone.length < 7 || phone.length > 15) throw new Error('Enter a valid phone number (7 to 15 digits). It is their sign-in password');
   let jobRole = '';
   let tech = '';
   if (role !== 'admin') {
-    jobRole = JOB_ROLES.find((x) => x.toLowerCase() === clean(b.jobRole).toLowerCase()) || '';
+    jobRole = findRole(await roleNames(), b.jobRole);
     tech = clean(b.tech);
   }
   return { phone, jobRole, tech };
@@ -48,7 +69,7 @@ r.post('/users', permit('users.manage'), async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(mail0)) return bad(res, 'Enter a valid email');
   if (await User.exists({ email: mail0 })) return bad(res, 'That email already has an account');
   let person;
-  try { person = readPerson(req.body, role); } catch (e) { return bad(res, e.message); }
+  try { person = await readPerson(req.body, role); } catch (e) { return bad(res, e.message); }
   const user = await User.create({
     name: clean(name), email: mail0, role, createdBy: req.user._id, ...person,
     mustChangePassword: role !== 'candidate', // candidates keep the phone-number password
@@ -79,7 +100,7 @@ r.post('/users/bulk', permit('users.manage'), async (req, res) => {
     if (await User.exists({ email })) { fail('Already has an account'); continue; }
     try {
       let person;
-      try { person = readPerson({ phone: row.phone || row.mobile || row.phonenumber || row.mobilenumber || row.contact, jobRole: row.jobrole || row.job, tech: row.technology || row.tech }, role); } catch (e) { fail(e.message); continue; }
+      try { person = await readPerson({ phone: row.phone || row.mobile || row.phonenumber || row.mobilenumber || row.contact, jobRole: row.jobrole || row.job, tech: row.technology || row.tech }, role); } catch (e) { fail(e.message); continue; }
       const user = await User.create({
         name, email, role, createdBy: req.user._id, ...person,
         mustChangePassword: role !== 'candidate',
@@ -116,7 +137,7 @@ r.patch('/users/:id', permit('users.manage'), async (req, res) => {
   const update = {};
   if (typeof req.body.active === 'boolean') update.active = req.body.active;
   if (req.body.name) update.name = req.body.name;
-  if (req.body.jobRole !== undefined) update.jobRole = JOB_ROLES.includes(req.body.jobRole) ? req.body.jobRole : '';
+  if (req.body.jobRole !== undefined) update.jobRole = findRole(await roleNames(), req.body.jobRole);
   if (req.body.tech !== undefined) update.tech = clean(req.body.tech);
   if (req.body.phone !== undefined) {
     const phone = digitsOf(req.body.phone);
@@ -135,8 +156,8 @@ r.get('/questions', permit('questions.manage'), async (req, res) => {
   res.json(await Question.find(filter).select('+answerIndex').sort({ tech: 1, createdAt: 1 }));
 });
 
-function readQuestion(b) {
-  if (!JOB_ROLES.includes(b.role)) throw new Error('Unknown job role');
+function readQuestion(b, names) {
+  if (!findRole(names, b.role)) throw new Error('Unknown job role');
   if (!b.tech || !b.text) throw new Error('Topic and question are required');
   const type = b.type === 'text' ? 'text' : 'mcq';
   const options = type === 'mcq' ? (b.options || []).map((o) => String(o).trim()).filter(Boolean) : [];
@@ -147,7 +168,7 @@ function readQuestion(b) {
 }
 
 r.post('/questions', permit('questions.manage'), async (req, res) => {
-  try { res.status(201).json(await Question.create(readQuestion(req.body))); } catch (e) { bad(res, e.message); }
+  try { res.status(201).json(await Question.create(readQuestion(req.body, await roleNames()))); } catch (e) { bad(res, e.message); }
 });
 // Bulk import from CSV. Columns: role, tech, type, question, option1..option6, answer, marks.
 r.post('/questions/bulk', permit('questions.manage'), async (req, res) => {
@@ -156,11 +177,12 @@ r.post('/questions/bulk', permit('questions.manage'), async (req, res) => {
   if (rows.length > 1000) return bad(res, 'Import at most 1000 questions at a time');
   const results = [];
   const docs = [];
+  const names = await roleNames();
   rows.forEach((row, i) => {
     const line = row._line || i + 2;
     try {
       const roleIn = String(row.role || defaultRole || '').trim();
-      const role = JOB_ROLES.find((x) => x.toLowerCase() === roleIn.toLowerCase());
+      const role = findRole(names, roleIn);
       const options = [];
       for (let n = 1; n <= 6; n++) if (row[`option${n}`]) options.push(row[`option${n}`]);
       const typeIn = String(row.type || '').trim().toLowerCase();
@@ -172,7 +194,7 @@ r.post('/questions/bulk', permit('questions.manage'), async (req, res) => {
         else if (/^[a-f]$/i.test(a)) answerIndex = a.toLowerCase().charCodeAt(0) - 97;
         else answerIndex = options.findIndex((o) => o.toLowerCase() === a.toLowerCase());
       }
-      const q = readQuestion({ role, tech: row.tech || row.topic || row.technology, text: row.question || row.text, type, options, answerIndex, marks: row.marks });
+      const q = readQuestion({ role, tech: row.tech || row.topic || row.technology, text: row.question || row.text, type, options, answerIndex, marks: row.marks }, names);
       docs.push(q);
       results.push({ line, status: 'added' });
     } catch (e) {
@@ -184,13 +206,13 @@ r.post('/questions/bulk', permit('questions.manage'), async (req, res) => {
 });
 
 r.put('/questions/:id', permit('questions.manage'), async (req, res) => {
-  try { res.json(await Question.findByIdAndUpdate(req.params.id, readQuestion(req.body), { new: true })); } catch (e) { bad(res, e.message); }
+  try { res.json(await Question.findByIdAndUpdate(req.params.id, readQuestion(req.body, await roleNames()), { new: true })); } catch (e) { bad(res, e.message); }
 });
 // Delete many at once: { ids: [...] } for a selection, or { role, all: true } for every question of a job role.
 r.post('/questions/delete-many', permit('questions.manage'), async (req, res) => {
   const { ids, role, all } = req.body;
   let filter;
-  if (all === true && JOB_ROLES.includes(role)) filter = { role };
+  if (all === true && findRole(await roleNames(), role)) filter = { role };
   else if (Array.isArray(ids) && ids.length) filter = { _id: { $in: ids } };
   else return bad(res, 'Nothing selected');
   const out = await Question.deleteMany(filter);
@@ -213,7 +235,7 @@ r.get('/tests', permit('tests.manage', 'candidates.invite'), async (req, res) =>
 
 r.post('/tests', permit('tests.manage'), async (req, res) => {
   const b = req.body;
-  if (!b.title || !JOB_ROLES.includes(b.role)) return bad(res, 'Title and job role are required');
+  if (!b.title || !findRole(await roleNames(), b.role)) return bad(res, 'Title and job role are required');
   if (!b.techs?.length) return bad(res, 'Pick at least one technology');
   // The interviewer is optional. Without one, only admins see and review the results.
   let interviewer = null;

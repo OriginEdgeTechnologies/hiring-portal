@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, toast } from '../../api.js';
-import { JOB_ROLES } from '../../auth.jsx';
+import { useJobRoles, JobRolesModal } from '../../components/JobRoles.jsx';
 import CsvImport from '../../components/CsvImport.jsx';
 import { Icon } from '../../components/ui.jsx';
 
 export default function Questions() {
-  const [role, setRole] = useState('Backend Developer');
+  const JOB_ROLES = useJobRoles();
+  const [role, setRole] = useState('');
+  const [rolesOpen, setRolesOpen] = useState(false);
   const [list, setList] = useState([]);
   const blank = { tech: '', type: 'mcq', text: '', options: ['', '', '', ''], answerIndex: 0, marks: 1 };
   const [f, setF] = useState(blank);
@@ -13,7 +15,8 @@ export default function Questions() {
   const [sel, setSel] = useState([]); // ticked question ids
   const [techF, setTechF] = useState(''); // technology filter
 
-  const load = () => api(`/admin/questions?role=${role}`).then((l) => { setList(l); setSel([]); });
+  const load = () => !role ? setList([]) : api(`/admin/questions?role=${encodeURIComponent(role)}`).then((l) => { setList(l); setSel([]); });
+  useEffect(() => { if (JOB_ROLES.length && !JOB_ROLES.includes(role)) setRole(JOB_ROLES[0]); }, [JOB_ROLES, role]);
   useEffect(() => { setTechF(''); load(); }, [role]);
   const techs = [...new Set(list.map((q) => q.tech).filter(Boolean))].sort();
   const all = list;
@@ -53,10 +56,12 @@ export default function Questions() {
 
   return (
     <div className="band">
+      {rolesOpen && <JobRolesModal onClose={() => setRolesOpen(false)} />}
       <div className="wrap g2" style={{ alignItems: 'start' }}>
         <div className="card">
           <div className="row">
             <h2 className="sp"><Icon name="questions" />Question bank</h2>
+            <button className="btn sm" onClick={() => setRolesOpen(true)}><Icon name="plus" />Add job role</button>
             <select style={{ width: 'auto' }} value={role} onChange={(e) => setRole(e.target.value)} aria-label="Job role">
               {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
             </select>

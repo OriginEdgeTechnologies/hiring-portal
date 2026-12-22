@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, toast } from '../../api.js';
-import { JOB_ROLES } from '../../auth.jsx';
+import { useJobRoles } from '../../components/JobRoles.jsx';
 import { Icon } from '../../components/ui.jsx';
 
 export default function Invite() {
+  const JOB_ROLES = useJobRoles();
   const [users, setUsers] = useState([]);
   const [tests, setTests] = useState([]);
   const [inv, setInv] = useState({ candidateIds: [], testId: '', techs: null, duration: '', startsAt: '' }); // techs null = all of the test's, duration '' = test default

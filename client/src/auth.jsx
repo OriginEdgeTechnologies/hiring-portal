@@ -5,7 +5,6 @@ const AuthCtx = createContext(null);
 
 export const ROLE_LABEL = { admin: 'Company admin', interviewer: 'Interviewer', candidate: 'Candidate' };
 export const HOME = { admin: '/dashboard', interviewer: '/results', candidate: '/my-tests' };
-export const JOB_ROLES = ['Backend Developer', 'Frontend', 'HR Recruiter', 'Mobile App', 'BDE', 'BA', 'Digital Marketing'];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
