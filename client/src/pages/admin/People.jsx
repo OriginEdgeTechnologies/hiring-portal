@@ -10,7 +10,7 @@ const mailMsg = (to, email) =>
 export default function People() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
-  const blank = { name: '', email: '', phone: '', role: 'candidate', jobRole: 'Backend Developer', tech: '' };
+  const blank = { name: '', email: '', phone: '', role: 'candidate', jobRole: '', tech: '' };
   const [f, setF] = useState(blank);
   const [tab, setTab] = useState('candidate'); // candidates open first
   const [popup, setPopup] = useState(null); // 'add' | 'csv' | null
@@ -148,8 +148,9 @@ export default function People() {
             </div>
             {f.role !== 'admin' && (
               <div className="field">
-                <label htmlFor="uj">Job role{f.role === 'candidate' ? '' : ' (optional)'}</label>
+                <label htmlFor="uj">Job role (optional)</label>
                 <select id="uj" value={f.jobRole} onChange={(e) => setF({ ...f, jobRole: e.target.value, tech: '' })}>
+                  <option value="">No job role</option>
                   {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
                 </select>
               </div>
@@ -164,7 +165,7 @@ export default function People() {
           <CsvImport
             bare
             title="Import people from CSV"
-            hint="Columns: name, email, phone (their password), jobrole, role (optional, defaults to candidate). Existing emails are skipped."
+            hint="Columns: name, email, phone (their password), jobrole (optional), role (optional, defaults to candidate). Existing emails are skipped."
             sampleName="candidates-sample.csv"
             sampleText={'name,email,phone,jobrole,role\nAsha Verma,asha@example.com,9876543210,Backend Developer,candidate\nRavi Shah,ravi@example.com,9123456780,Frontend,candidate\n'}
             onImport={async (rows) => {
@@ -185,7 +186,7 @@ export default function People() {
             {edit.orig.role !== 'admin' && (
               <div className="g3">
                 <div className="field">
-                  <label htmlFor="ej">Job role</label>
+                  <label htmlFor="ej">Job role (optional)</label>
                   <select id="ej" value={edit.jobRole} onChange={(e) => setEdit({ ...edit, jobRole: e.target.value })}>
                     <option value="">Not set</option>
                     {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
