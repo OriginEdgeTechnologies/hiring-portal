@@ -11,9 +11,13 @@ export default function Questions() {
   const [f, setF] = useState(blank);
   const [err, setErr] = useState('');
   const [sel, setSel] = useState([]); // ticked question ids
+  const [techF, setTechF] = useState(''); // technology filter
 
   const load = () => api(`/admin/questions?role=${role}`).then((l) => { setList(l); setSel([]); });
-  useEffect(() => { load(); }, [role]);
+  useEffect(() => { setTechF(''); load(); }, [role]);
+  const techs = [...new Set(list.map((q) => q.tech).filter(Boolean))].sort();
+  const all = list;
+  const shown = techF ? all.filter((q) => q.tech === techF) : all;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -44,7 +48,7 @@ export default function Questions() {
       toast(e2.message);
     }
   };
-  const allTicked = list.length > 0 && sel.length === list.length;
+  const allTicked = shown.length > 0 && shown.every((q) => sel.includes(q._id));
   const toggleOne = (id) => setSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
@@ -57,16 +61,22 @@ export default function Questions() {
               {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
             </select>
           </div>
-          <p className="mut" style={{ fontSize: 14 }}>{list.length} questions for {role}</p>
-          {list.length > 0 && (
+          <div className="row" style={{ marginBottom: 6 }}>
+            <p className="mut sp" style={{ fontSize: 14, margin: 0 }}>{techF ? `${shown.length} of ${list.length} questions` : `${list.length} questions`} for {role}</p>
+            <select style={{ width: 'auto' }} value={techF} onChange={(e) => { setTechF(e.target.value); setSel([]); }} aria-label="Technology">
+              <option value="">All technologies</option>
+              {techs.map((t) => <option key={t} value={t}>{t} ({list.filter((q) => q.tech === t).length})</option>)}
+            </select>
+          </div>
+          {shown.length > 0 && (
             <div className="row" style={{ marginBottom: 12 }}>
-              <label className="chk"><input type="checkbox" checked={allTicked} onChange={() => setSel(allTicked ? [] : list.map((q) => q._id))} /><b>Select all {list.length}</b></label>
+              <label className="chk"><input type="checkbox" checked={allTicked} onChange={() => setSel(allTicked ? [] : shown.map((q) => q._id))} /><b>Select all {shown.length}</b></label>
               <span className="sp" />
               <button className="btn sm" disabled={!sel.length} onClick={() => delMany({ ids: sel }, `${sel.length} selected question${sel.length === 1 ? '' : 's'}`)}>Delete selected ({sel.length})</button>
-              <button className="btn sm" style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }} onClick={() => delMany({ role, all: true }, `ALL ${list.length} questions for ${role}`)}>Delete all {list.length}</button>
+              <button className="btn sm" style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }} onClick={() => (techF ? delMany({ ids: shown.map((q) => q._id) }, `ALL ${shown.length} ${techF} questions`) : delMany({ role, all: true }, `ALL ${list.length} questions for ${role}`))}>Delete all {shown.length}</button>
             </div>
           )}
-          {list.map((q, qi) => (
+          {shown.map((q, qi) => (
             <div className="ans" key={q._id}>
               <div className="row">
                 <input type="checkbox" style={{ width: 18, minHeight: 18, accentColor: 'var(--ac)' }} checked={sel.includes(q._id)} onChange={() => toggleOne(q._id)} aria-label="Select question" />
@@ -102,7 +112,7 @@ export default function Questions() {
         <div className="card">
           <h2>Add a question to {role}</h2>
           <form onSubmit={submit}>
-            <div className="field"><label htmlFor="qt">Technology / topic</label><input id="qt" required value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} placeholder="e.g. Node.js, Payroll, CRM" /></div>
+            <div className="field"><label htmlFor="qt">Technology / topic</label><input id="qt" required list="techlist" value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} placeholder="Pick one or type a new technology" /><datalist id="techlist">{techs.map((t) => <option key={t} value={t} />)}</datalist></div>
             <div className="field">
               <label htmlFor="qty">Type</label>
               <select id="qty" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
