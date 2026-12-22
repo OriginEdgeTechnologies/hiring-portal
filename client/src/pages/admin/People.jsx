@@ -97,10 +97,11 @@ export default function People() {
         </div>
         <div className="scroll">
           <table className="t">
-            <thead><tr><th>Person</th>{isCand ? <th>Job role</th> : <th>Type</th>}<th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th className="idx">#</th><th>Person</th>{isCand ? <th>Job role</th> : <th>Type</th>}<th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-              {list.map((u) => (
+              {list.map((u, i) => (
                 <tr key={u._id}>
+                  <td className="idx" data-l="#">{i + 1}</td>
                   <td className="person">
                     <b>{u.name}</b>
                     <small>{u.email}</small>
@@ -122,7 +123,7 @@ export default function People() {
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td colSpan={4} className="mut">{needle || roleF ? 'No one matches your search.' : isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
+              {!list.length && <tr><td colSpan={5} className="mut">{needle || roleF ? 'No one matches your search.' : isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
             </tbody>
           </table>
         </div>

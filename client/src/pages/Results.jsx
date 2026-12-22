@@ -25,13 +25,14 @@ export function ResultsTable({ list }) {
     <div className="scroll">
       <table className="t stack">
         <thead>
-          <tr><th>Candidate</th><th>Test</th><th>Status</th><th className="n">Score</th><th className="n">Strikes</th><th>Verdict</th><th></th></tr>
+          <tr><th className="idx">#</th><th>Candidate</th><th>Test</th><th>Status</th><th className="n">Score</th><th className="n">Strikes</th><th>Verdict</th><th></th></tr>
         </thead>
         <tbody>
-          {list.map((a) => {
+          {list.map((a, i) => {
             const started = a.status !== 'invited';
             return (
               <tr key={a._id}>
+                <td className="idx" data-l="#">{i + 1}</td>
                 <td><b>{a.candidate?.name}</b><br /><small>{a.candidate?.email}</small></td>
                 <td>{a.test?.title}<br /><small>{a.test?.role}</small></td>
                 <td><StatusPill status={a.status} /></td>

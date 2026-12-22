@@ -66,10 +66,11 @@ export default function Questions() {
               <button className="btn sm" style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }} onClick={() => delMany({ role, all: true }, `ALL ${list.length} questions for ${role}`)}>Delete all {list.length}</button>
             </div>
           )}
-          {list.map((q) => (
+          {list.map((q, qi) => (
             <div className="ans" key={q._id}>
               <div className="row">
                 <input type="checkbox" style={{ width: 18, minHeight: 18, accentColor: 'var(--ac)' }} checked={sel.includes(q._id)} onChange={() => toggleOne(q._id)} aria-label="Select question" />
+                <b className="mut">{qi + 1}.</b>
                 <span className="pill">{q.tech}</span>
                 <span className="pill">{q.type === 'mcq' ? 'Multiple choice' : `Written · ${q.marks} marks`}</span>
                 <span className="sp" />

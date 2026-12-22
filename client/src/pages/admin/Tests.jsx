@@ -68,10 +68,11 @@ export default function Tests() {
           {tests.length > 0 && !shown.length && <p className="mut">No tests match your search.</p>}
           {shown.length > 0 && (
             <table className="t stack">
-              <thead><tr><th>Test</th><th>Rules</th><th>Interviewer</th></tr></thead>
+              <thead><tr><th className="idx">#</th><th>Test</th><th>Rules</th><th>Interviewer</th></tr></thead>
               <tbody>
-                {shown.map((t) => (
+                {shown.map((t, i) => (
                   <tr key={t._id}>
+                    <td className="idx" data-l="#">{i + 1}</td>
                     <td><b>{t.title}</b><br /><small>{t.role} · {t.techs.join(', ')}</small></td>
                     <td><small>{t.count} questions · {t.duration} min · {t.startsAt ? `opens ${fmtDate(t.startsAt)}` : 'open any time'}<br />Closes on violation {t.maxStrikes} · {t.camera ? 'Camera' : 'No camera'} · {t.fullscreen ? 'Fullscreen' : 'Windowed'}</small></td>
                     <td>{t.interviewer?.name || '—'}</td>

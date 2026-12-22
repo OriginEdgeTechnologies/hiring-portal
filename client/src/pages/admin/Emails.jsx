@@ -32,9 +32,10 @@ export default function Emails() {
         <p className="mut" style={{ fontSize: 14 }}>Login details, test invites, interviewer assignments and submission alerts go out automatically. “Logged” means no SMTP server is set, so the email was printed in the server console instead.</p>
         {!list && <p className="mut">Loading…</p>}
         {list?.length === 0 && <p className="mut">No emails yet.</p>}
-        {list?.map((m) => (
+        {list?.map((m, i) => (
           <details className="ans" key={m._id}>
             <summary className="row" style={{ cursor: 'pointer' }}>
+              <b className="mut">{i + 1}.</b>
               <span className="pill">{m.kind}</span>
               <span className={`pill ${pill[m.status]}`}>{m.status}</span>
               <b>{m.subject}</b>
