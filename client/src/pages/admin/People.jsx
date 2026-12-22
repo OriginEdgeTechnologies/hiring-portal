@@ -12,6 +12,8 @@ export default function People() {
   const [users, setUsers] = useState([]);
   const blank = { name: '', email: '', phone: '', role: 'candidate', jobRole: 'Backend Developer', tech: '' };
   const [f, setF] = useState(blank);
+  const [tab, setTab] = useState('candidate'); // candidates open first
+  const [popup, setPopup] = useState(null); // 'add' | 'csv' | null
   const [err, setErr] = useState('');
   const [edit, setEdit] = useState(null); // person being edited
   const load = () => api('/admin/users').then(setUsers);
@@ -23,6 +25,8 @@ export default function People() {
       const d = await api('/admin/users', { method: 'POST', body: f });
       toast(`${d.user.name} added. No email was sent. Login details go out with the test invite.`);
       setF({ ...blank, role: f.role, jobRole: f.jobRole });
+      setPopup(null);
+      setTab(d.user.role === 'candidate' ? 'candidate' : 'team');
       load();
     } catch (e2) {
       setErr(e2.message);
@@ -58,28 +62,38 @@ export default function People() {
     await api(`/admin/users/${u._id}`, { method: 'PATCH', body: { active: !u.active } });
     load();
   };
+  const candidates = users.filter((u) => u.role === 'candidate');
+  const team = users.filter((u) => u.role !== 'candidate');
+  const list = tab === 'candidate' ? candidates : team;
+  const isCand = tab === 'candidate';
+  const openAdd = () => { setF({ ...blank, role: isCand ? 'candidate' : 'interviewer' }); setErr(''); setPopup('add'); };
+
   return (
     <div className="band">
-      <div className="wrap split">
-        <div className="card">
-          <h2><Icon name="people" />People</h2>
-          <div className="scroll">
+      <div className="wrap card">
+        <div className="row" style={{ marginBottom: 14 }}>
+          <h2 className="sp" style={{ margin: 0 }}><Icon name="people" />People</h2>
+          <button className="btn" onClick={() => setPopup('csv')}><Icon name="upload" />Import CSV</button>
+          <button className="btn pri" onClick={openAdd}><Icon name="plus" />Add person</button>
+        </div>
+        <div className="seg" role="tablist">
+          <button role="tab" aria-selected={isCand} className={isCand ? 'on' : ''} onClick={() => setTab('candidate')}>Candidates <span>{candidates.length}</span></button>
+          <button role="tab" aria-selected={!isCand} className={!isCand ? 'on' : ''} onClick={() => setTab('team')}>Company team <span>{team.length}</span></button>
+        </div>
+        <div className="scroll">
           <table className="t">
-            <thead><tr><th>Person</th><th>Role &amp; status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Person</th>{isCand ? <th>Job role</th> : <th>Type</th>}<th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-              {users.map((u) => (
+              {list.map((u) => (
                 <tr key={u._id}>
                   <td className="person">
                     <b>{u.name}</b>
                     <small>{u.email}</small>
                     {u.phone && <small><Icon name="phone" /> {u.phone}</small>}
-                    {(u.jobRole || u.tech) && <small><Icon name="briefcase" /> {[u.jobRole, u.tech].filter(Boolean).join(' · ')}</small>}
                   </td>
+                  <td>{isCand ? (u.jobRole || <span className="mut">Not set</span>) : <span className="pill info">{ROLE_LABEL[u.role]}</span>}</td>
                   <td>
-                    <div className="acts">
-                      <span className="pill info">{ROLE_LABEL[u.role]}</span>
-                      {!u.active ? <span className="pill bad">Disabled</span> : u.role !== 'candidate' && u.mustChangePassword ? <span className="pill warn">Not signed in yet</span> : <span className="pill ok">Active</span>}
-                    </div>
+                    {!u.active ? <span className="pill bad">Disabled</span> : u.role !== 'candidate' && u.mustChangePassword ? <span className="pill warn">Not signed in yet</span> : <span className="pill ok">Active</span>}
                   </td>
                   <td>
                     {String(u._id) !== String(me.id) && (
@@ -93,55 +107,59 @@ export default function People() {
                   </td>
                 </tr>
               ))}
+              {!list.length && <tr><td colSpan={4} className="mut">{isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
             </tbody>
           </table>
-          </div>
         </div>
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="card">
-            <h2><Icon name="plus" />Add a person</h2>
-            <form onSubmit={add}>
-              <div className="field"><label htmlFor="un">Full name</label><input id="un" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-              <div className="g3">
-                <div className="field"><label htmlFor="ue">Email (their sign-in ID)</label><input id="ue" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-                <div className="field"><label htmlFor="up">Phone (their password)</label><input id="up" type="tel" required minLength={7} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="e.g. 9876543210" /></div>
-              </div>
+      </div>
+
+      {popup === 'add' && (
+        <Modal onClose={() => setPopup(null)}>
+          <h2><Icon name="plus" />Add a person</h2>
+          <form onSubmit={add}>
+            <div className="field"><label htmlFor="un">Full name</label><input id="un" required autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
+            <div className="g3">
+              <div className="field"><label htmlFor="ue">Email (their sign-in ID)</label><input id="ue" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+              <div className="field"><label htmlFor="up">Phone (their password)</label><input id="up" type="tel" required minLength={7} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="e.g. 9876543210" /></div>
+            </div>
+            <div className="field">
+              <label htmlFor="ur">Account type</label>
+              <select id="ur" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
+                <option value="candidate">Candidate</option>
+                <option value="interviewer">Interviewer</option>
+                <option value="admin">Company admin</option>
+              </select>
+            </div>
+            {f.role !== 'admin' && (
               <div className="field">
-                <label htmlFor="ur">Account type</label>
-                <select id="ur" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
-                  <option value="candidate">Candidate</option>
-                  <option value="interviewer">Interviewer</option>
-                  <option value="admin">Company admin</option>
+                <label htmlFor="uj">Job role{f.role === 'candidate' ? '' : ' (optional)'}</label>
+                <select id="uj" value={f.jobRole} onChange={(e) => setF({ ...f, jobRole: e.target.value, tech: '' })}>
+                  {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
                 </select>
               </div>
-              {f.role !== 'admin' && (
-                <div className="g3">
-                  <div className="field">
-                    <label htmlFor="uj">Job role{f.role === 'candidate' ? '' : ' (optional)'}</label>
-                    <select id="uj" value={f.jobRole} onChange={(e) => setF({ ...f, jobRole: e.target.value, tech: '' })}>
-                      {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
-                    </select>
-                  </div>
-                </div>
-              )}
-              {err && <p className="err">{err}</p>}
-              <button className="btn pri" style={{ marginTop: 8 }}><Icon name="plus" />Add person</button>
-            </form>
-          </div>
+            )}
+            {err && <p className="err">{err}</p>}
+            <div className="row"><button className="btn pri"><Icon name="plus" />Add person</button><button type="button" className="btn" onClick={() => setPopup(null)}>Cancel</button></div>
+          </form>
+        </Modal>
+      )}
+      {popup === 'csv' && (
+        <Modal onClose={() => setPopup(null)}>
           <CsvImport
-            title="Import candidates from CSV"
-            hint="Columns: name, email, phone (their password), jobrole, technology, role (optional, defaults to candidate). Existing emails are skipped."
+            bare
+            title="Import people from CSV"
+            hint="Columns: name, email, phone (their password), jobrole, role (optional, defaults to candidate). Existing emails are skipped."
             sampleName="candidates-sample.csv"
-            sampleText={'name,email,phone,jobrole,technology,role\nAsha Verma,asha@example.com,9876543210,Backend Developer,Node.js,candidate\nRavi Shah,ravi@example.com,9123456780,Frontend,React,candidate\n'}
+            sampleText={'name,email,phone,jobrole,role\nAsha Verma,asha@example.com,9876543210,Backend Developer,candidate\nRavi Shah,ravi@example.com,9123456780,Frontend,candidate\n'}
             onImport={async (rows) => {
               const d = await api('/admin/users/bulk', { method: 'POST', body: { rows } });
               load();
               return d;
             }}
-          >
-          </CsvImport>
-        </div>
-      </div>
+          />
+          <div className="row" style={{ marginTop: 12 }}><button className="btn" onClick={() => setPopup(null)}>Close</button></div>
+        </Modal>
+      )}
       {edit && (
         <Modal onClose={() => setEdit(null)}>
           <h2>Edit {edit.orig.name}</h2>

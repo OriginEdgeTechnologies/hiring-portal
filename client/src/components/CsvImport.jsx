@@ -4,7 +4,7 @@ import { parseCsv, readFileText, downloadCsv } from '../csv.js';
 import { Icon } from './ui.jsx';
 
 // Generic "pick a CSV, preview, import" card. `onImport(rows)` must resolve to { added, skipped, results }.
-export default function CsvImport({ title, hint, sampleName, sampleText, onImport, children }) {
+export default function CsvImport({ title, hint, sampleName, sampleText, onImport, children, bare }) {
   const input = useRef(null);
   const [rows, setRows] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -46,7 +46,7 @@ export default function CsvImport({ title, hint, sampleName, sampleText, onImpor
   const noMail = report?.results.filter((x) => x.tempPassword || x.mail === 'failed') || [];
 
   return (
-    <div className="card">
+    <div className={bare ? undefined : 'card'}>
       <h2><Icon name="upload" />{title}</h2>
       <p className="mut" style={{ fontSize: 14 }}>{hint}</p>
       <div className="row" style={{ marginBottom: 8 }}>
