@@ -16,6 +16,8 @@ export default function People() {
   const [popup, setPopup] = useState(null); // 'add' | 'csv' | null
   const [err, setErr] = useState('');
   const [edit, setEdit] = useState(null); // person being edited
+  const [q, setQ] = useState('');
+  const [roleF, setRoleF] = useState('');
   const load = () => api('/admin/users').then(setUsers);
   useEffect(() => { load(); }, []);
   const add = async (e) => {
@@ -64,8 +66,12 @@ export default function People() {
   };
   const candidates = users.filter((u) => u.role === 'candidate');
   const team = users.filter((u) => u.role !== 'candidate');
-  const list = tab === 'candidate' ? candidates : team;
   const isCand = tab === 'candidate';
+  const needle = q.trim().toLowerCase();
+  const list = (isCand ? candidates : team).filter((u) =>
+    (!isCand || !roleF || u.jobRole === roleF) &&
+    (!needle || [u.name, u.email, u.phone, u.jobRole].some((v) => String(v || '').toLowerCase().includes(needle))));
+  const roleOpts = [...new Set(candidates.map((u) => u.jobRole).filter(Boolean))].sort();
   const openAdd = () => { setF({ ...blank, role: isCand ? 'candidate' : 'interviewer' }); setErr(''); setPopup('add'); };
 
   return (
@@ -79,6 +85,15 @@ export default function People() {
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={isCand} className={isCand ? 'on' : ''} onClick={() => setTab('candidate')}>Candidates <span>{candidates.length}</span></button>
           <button role="tab" aria-selected={!isCand} className={!isCand ? 'on' : ''} onClick={() => setTab('team')}>Company team <span>{team.length}</span></button>
+        </div>
+        <div className="row" style={{ margin: '12px 0' }}>
+          <input className="sp" type="search" aria-label="Search people" placeholder="Search by name, email, phone or job role" value={q} onChange={(e) => setQ(e.target.value)} />
+          {isCand && (
+            <select aria-label="Filter by job role" value={roleF} onChange={(e) => setRoleF(e.target.value)} style={{ maxWidth: 220 }}>
+              <option value="">All job roles</option>
+              {roleOpts.map((r) => <option key={r}>{r}</option>)}
+            </select>
+          )}
         </div>
         <div className="scroll">
           <table className="t">
@@ -107,7 +122,7 @@ export default function People() {
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td colSpan={4} className="mut">{isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
+              {!list.length && <tr><td colSpan={4} className="mut">{needle || roleF ? 'No one matches your search.' : isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
             </tbody>
           </table>
         </div>

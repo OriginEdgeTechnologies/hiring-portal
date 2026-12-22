@@ -11,6 +11,8 @@ export default function Tests() {
   const [techs, setTechs] = useState([]);
   const [f, setF] = useState(blank);
   const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  const [roleF, setRoleF] = useState('');
 
   const load = () => api('/admin/tests').then(setTests);
   useEffect(() => {
@@ -43,6 +45,11 @@ export default function Tests() {
     }
   };
 
+  const needle = q.trim().toLowerCase();
+  const shown = tests.filter((t) =>
+    (!roleF || t.role === roleF) &&
+    (!needle || [t.title, t.role, (t.techs || []).join(' '), t.interviewer?.name].some((v) => String(v || '').toLowerCase().includes(needle))));
+
   return (
     <div className="band">
       <div className="wrap split">
@@ -50,10 +57,20 @@ export default function Tests() {
           <h2><Icon name="tests" />Tests</h2>
           {!tests.length && <p className="mut">No tests yet. Create one on the right.</p>}
           {tests.length > 0 && (
+            <div className="row" style={{ margin: '8px 0 12px' }}>
+              <input className="sp" type="search" aria-label="Search tests" placeholder="Search by title, role or technology" value={q} onChange={(e) => setQ(e.target.value)} />
+              <select aria-label="Filter by job role" value={roleF} onChange={(e) => setRoleF(e.target.value)} style={{ maxWidth: 200 }}>
+                <option value="">All job roles</option>
+                {[...new Set(tests.map((t) => t.role))].sort().map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+          )}
+          {tests.length > 0 && !shown.length && <p className="mut">No tests match your search.</p>}
+          {shown.length > 0 && (
             <table className="t stack">
               <thead><tr><th>Test</th><th>Rules</th><th>Interviewer</th></tr></thead>
               <tbody>
-                {tests.map((t) => (
+                {shown.map((t) => (
                   <tr key={t._id}>
                     <td><b>{t.title}</b><br /><small>{t.role} · {t.techs.join(', ')}</small></td>
                     <td><small>{t.count} questions · {t.duration} min · {t.startsAt ? `opens ${fmtDate(t.startsAt)}` : 'open any time'}<br />Closes on violation {t.maxStrikes} · {t.camera ? 'Camera' : 'No camera'} · {t.fullscreen ? 'Fullscreen' : 'Windowed'}</small></td>
