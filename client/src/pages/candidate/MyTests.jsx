@@ -40,7 +40,15 @@ export default function MyTests() {
                   <Icon name="questions" /> {a.test?.count} questions · <Icon name="clock" /> {a.test?.duration} minutes · <Icon name="camera" /> {a.test?.camera ? 'camera on' : 'no camera'}
                 </p>
                 {a.status === 'invited' ? (
-                  <Link className="btn pri" to={`/test/${a.id}`}><Icon name="shield" />Start test</Link>
+                  <>
+                    <ul className="rules-red">
+                      <li>Use a laptop with Chrome{a.test?.camera ? ' and a webcam' : ''}.</li>
+                      <li>Do not switch tabs or leave the screen during the test.</li>
+                      <li>Your camera is checked while you write. Rule breaks can close the test.</li>
+                      <li>Once started, you cannot reopen the test.</li>
+                    </ul>
+                    <Link className="btn pri" to={`/test/${a.id}`}><Icon name="shield" />Start test</Link>
+                  </>
                 ) : (
                   <p>{a.status === 'terminated' ? `Test closed: ${a.endReason || 'rules were broken'}.` : a.status === 'in_progress' ? 'Test already started. Opening it again will close it.' : 'Test done. Thank you.'}</p>
                 )}

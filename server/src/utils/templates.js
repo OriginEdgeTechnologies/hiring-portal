@@ -1,5 +1,6 @@
 import { ROLE_LABEL } from '../config/permissions.js';
 
+const logoUrl = () => `${process.env.CLIENT_URL || 'http://localhost:5173'}/logo.png`;
 const portal = () => process.env.CLIENT_URL || 'http://localhost:5173';
 const escape = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,19 +13,21 @@ function layout(title, lines, button) {
   return `<!doctype html><html><body style="margin:0;background:#f4f8fc;font-family:Arial,Helvetica,sans-serif;color:#111214">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
   <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden">
-  <tr><td style="background:#0f75bd;padding:18px 24px;color:#fff;font-size:20px;font-weight:bold">Origin<span style="color:#ffc46b">Edge</span> <span style="font-weight:normal;font-size:14px;color:#d6ecfb">Hiring</span></td></tr>
+  <tr><td style="background:#f7f7f7;padding:16px 24px;border-bottom:3px solid #0f75bd"><img src="${logoUrl()}" alt="OriginEdge Technologies" height="44" style="display:block;height:44px;border:0"></td></tr>
   <tr><td style="padding:24px;font-size:15px;line-height:1.55"><h2 style="margin:0 0 14px;font-size:20px">${escape(title)}</h2>${body}
   ${button ? `<p style="margin:20px 0 0"><a href="${escape(button.href)}" style="background:#0f75bd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:bold">${escape(button.label)}</a></p>` : ''}
+  <p style="margin:18px 0 0;font-size:14px">Follow OriginEdge Technologies on <a href="${LINKEDIN}" style="color:#0f75bd;font-weight:bold">LinkedIn</a></p>
   </td></tr><tr><td style="padding:14px 24px;font-size:12px;color:#5d6168;border-top:1px solid #e3e4e7">Sent automatically by the OriginEdge hiring portal.</td></tr>
   </table></td></tr></table></body></html>`;
 }
 
 const pack = (subject, title, lines, button) => ({
   subject,
-  text: [...lines, '', button ? `${button.label}: ${button.href}` : ''].join('\n'),
+  text: [...lines, '', button ? `${button.label}: ${button.href}` : '', '', `Follow OriginEdge Technologies on LinkedIn: ${LINKEDIN}`].join('\n'),
   html: layout(title, lines, button),
 });
 
+const LINKEDIN = 'https://www.linkedin.com/company/originedgetechnologies/posts/';
 const RESUME_LINE = 'After signing in, upload your resume (PDF or Word, max 2 MB). Your test shows after that.';
 
 export function credentialsEmail(user, tempPassword, extraLine) {
@@ -57,10 +60,7 @@ export function inviteEmail(candidate, test) {
       start ? `When: ${istDate(start)}, ${istTime(start)} IST (join by ${istTime(joinBy)})` : 'When: open now',
       `Login ID: ${candidate.email}`,
       `Password: ${candidate.phone ? `${candidate.phone} (your phone number)` : 'your registered phone number'}`,
-      '',
-      candidate.resumeAt ? null : RESUME_LINE, // not repeated once it is uploaded
-      `Use a laptop with Chrome${test.camera ? ' and a webcam' : ''}. Do not switch tabs during the test.`,
-    ].filter((l) => l !== null),
+    ],
     { label: 'Open my test', href: `${portal()}/login` }
   );
 }

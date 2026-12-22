@@ -27,7 +27,7 @@ r.get('/', permit('results.view_all', 'results.view_assigned'), async (req, res)
   if (req.query.status) filter.status = req.query.status;
   const list = await Attempt.find(filter)
     .populate('candidate', 'name email')
-    .populate('test', 'title role maxStrikes')
+    .populate('test', 'title role maxStrikes techs')
     .select('-answers -events')
     .sort({ updatedAt: -1 })
     .limit(500);

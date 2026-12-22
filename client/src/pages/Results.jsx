@@ -4,6 +4,9 @@ import { api, toast } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { StatusPill, VerdictPill } from '../components/ui.jsx';
 
+// The technologies an attempt was drawn from (the invite may narrow the test's own list).
+const techsOf = (a) => (a.techs?.length ? a.techs : a.test?.techs || []);
+
 export function ResultsTable({ list }) {
   const { can } = useAuth();
   const [busyId, setBusyId] = useState(null);
@@ -34,7 +37,7 @@ export function ResultsTable({ list }) {
               <tr key={a._id}>
                 <td className="idx" data-l="#">{i + 1}</td>
                 <td><b>{a.candidate?.name}</b><br /><small>{a.candidate?.email}</small></td>
-                <td>{a.test?.title}<br /><small>{a.test?.role}</small></td>
+                <td>{a.test?.title}<br /><small>{a.test?.role}{techsOf(a).length ? ` · ${techsOf(a).join(', ')}` : ''}</small></td>
                 <td><StatusPill status={a.status} /></td>
                 <td className="n">{a.score != null ? `${a.score}/${a.total}` : '—'}</td>
                 <td className="n">{started ? `${a.strikes}/${a.test?.maxStrikes ?? 3}` : '—'}</td>
@@ -53,14 +56,20 @@ export default function Results() {
   const { user } = useAuth();
   const [list, setList] = useState(null);
   const [status, setStatus] = useState('');
+  const [tech, setTech] = useState('');
   useEffect(() => {
     api('/results' + (status ? `?status=${status}` : '')).then(setList).catch(() => setList([]));
   }, [status]);
+  const allTechs = [...new Set((list || []).flatMap(techsOf))].sort();
   return (
     <div className="band">
       <div className="wrap card">
         <div className="row">
           <h2 className="sp">{user.role === 'admin' ? 'All results' : 'Candidates assigned to you'}</h2>
+          <select style={{ width: 'auto' }} value={tech} onChange={(e) => setTech(e.target.value)} aria-label="Filter by technology">
+            <option value="">All technologies</option>
+            {allTechs.map((t) => <option key={t}>{t}</option>)}
+          </select>
           <select style={{ width: 'auto' }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
             <option value="">All statuses</option>
             <option value="invited">Not started</option>
@@ -72,7 +81,7 @@ export default function Results() {
         <p className="mut" style={{ fontSize: 14 }}>
           {user.role === 'interviewer' ? 'You only see tests where you are the interviewer.' : 'Verdicts are recorded by the assigned interviewer.'}
         </p>
-        <ResultsTable list={list} />
+        <ResultsTable list={tech ? list?.filter((a) => techsOf(a).includes(tech)) : list} />
       </div>
     </div>
   );

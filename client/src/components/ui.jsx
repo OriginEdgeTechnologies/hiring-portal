@@ -39,10 +39,8 @@ export function Icon({ name, className = '' }) {
 export function Logo({ size = 36 }) {
   return (
     <div className="brand">
-      <img src={`${import.meta.env.BASE_URL}icon.png`} width={size} height={size} alt="" />
-      <span>
-        Origin<b>Edge</b> <small>Hiring</small>
-      </span>
+      <img className="logo" src={`${import.meta.env.BASE_URL}logo.png`} style={{ height: size + 6 }} alt="OriginEdge Technologies" />
+      <small>Hiring</small>
     </div>
   );
 }

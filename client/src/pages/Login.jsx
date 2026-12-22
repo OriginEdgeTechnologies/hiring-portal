@@ -32,7 +32,7 @@ export default function Login() {
     <div className="band">
       <div className="login solo">
         <div className="card">
-          <div style={{ marginBottom: 18 }}><Logo /></div>
+          <div style={{ marginBottom: 18 }}><Logo size={52} /></div>
           <h1>Sign in</h1>
           
           <form onSubmit={submit}>
