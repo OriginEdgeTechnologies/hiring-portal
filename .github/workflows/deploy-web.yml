@@ -32,6 +32,7 @@ jobs:
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          timeout: 180000
           local-dir: client/dist/
           server-dir: ${{ secrets.FTP_DIR || 'public_html/hiring/' }}
           # Never overwrite the API address you set on the server
