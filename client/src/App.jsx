@@ -7,7 +7,6 @@ import Dashboard from './pages/admin/Dashboard.jsx';
 import Tests from './pages/admin/Tests.jsx';
 import Questions from './pages/admin/Questions.jsx';
 import People from './pages/admin/People.jsx';
-import Invite from './pages/admin/Invite.jsx';
 import Emails from './pages/admin/Emails.jsx';
 import Results from './pages/Results.jsx';
 import Report from './pages/Report.jsx';
@@ -16,7 +15,7 @@ import TakeTest from './pages/candidate/TakeTest.jsx';
 import ResumeUpload from './pages/candidate/ResumeUpload.jsx';
 
 const TABS = {
-  admin: [['/dashboard', 'Dashboard', 'dashboard'], ['/tests', 'Tests', 'tests'], ['/questions', 'Question bank', 'questions'], ['/people', 'People', 'people'], ['/invite', 'Invite to test', 'send'], ['/results', 'Results', 'results'], ['/emails', 'Emails', 'mail']],
+  admin: [['/dashboard', 'Dashboard', 'dashboard'], ['/tests', 'Tests', 'tests'], ['/questions', 'Question bank', 'questions'], ['/people', 'People', 'people'], ['/results', 'Results', 'results'], ['/emails', 'Emails', 'mail']],
   interviewer: [['/results', 'My candidates', 'people']],
   candidate: [['/my-tests', 'My tests', 'tests']],
 };
@@ -104,9 +103,6 @@ export default function App() {
             </Route>
             <Route element={<RequirePerm perms={['users.manage']} />}>
               <Route path="/people" element={<People />} />
-            </Route>
-            <Route element={<RequirePerm perms={['candidates.invite']} />}>
-              <Route path="/invite" element={<Invite />} />
             </Route>
             <Route element={<RequirePerm perms={['emails.view']} />}>
               <Route path="/emails" element={<Emails />} />

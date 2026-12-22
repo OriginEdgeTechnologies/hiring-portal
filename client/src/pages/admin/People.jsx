@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { api, toast, apiDownload } from '../../api.js';
 import { useAuth, ROLE_LABEL } from '../../auth.jsx';
 import { useJobRoles, JobRolesModal } from '../../components/JobRoles.jsx';
-import { Icon, Modal } from '../../components/ui.jsx';
+import { Icon, Modal, Pager } from '../../components/ui.jsx';
+import InviteModal from '../../components/InviteModal.jsx';
+
+const SIZE = 15;
 import CsvImport from '../../components/CsvImport.jsx';
 
 const mailMsg = (to, email) =>
@@ -20,6 +23,8 @@ export default function People() {
   const [edit, setEdit] = useState(null); // person being edited
   const [q, setQ] = useState('');
   const [roleF, setRoleF] = useState('');
+  const [page, setPage] = useState(1);
+  const [sel, setSel] = useState([]); // ticked candidate ids
   const load = () => api('/admin/users').then(setUsers);
   useEffect(() => { load(); }, []);
   const add = async (e) => {
@@ -73,6 +78,12 @@ export default function People() {
   const list = (isCand ? candidates : team).filter((u) =>
     (!isCand || !roleF || u.jobRole === roleF) &&
     (!needle || [u.name, u.email, u.phone, u.jobRole].some((v) => String(v || '').toLowerCase().includes(needle))));
+  const pages = Math.max(1, Math.ceil(list.length / SIZE));
+  const pg = Math.min(page, pages);
+  const pageRows = list.slice((pg - 1) * SIZE, pg * SIZE);
+  const tickable = list.filter((u) => u.active);
+  const allTicked = tickable.length > 0 && tickable.every((u) => sel.includes(u._id));
+  const chosen = candidates.filter((u) => sel.includes(u._id) && u.active);
   const roleOpts = [...new Set(candidates.map((u) => u.jobRole).filter(Boolean))].sort();
   const openAdd = () => { setF({ ...blank, role: isCand ? 'candidate' : 'interviewer' }); setErr(''); setPopup('add'); };
 
@@ -81,18 +92,19 @@ export default function People() {
       <div className="wrap card">
         <div className="row" style={{ marginBottom: 14 }}>
           <h2 className="sp" style={{ margin: 0 }}><Icon name="people" />People</h2>
+          {isCand && <button className="btn pri" disabled={!chosen.length} onClick={() => setPopup('invite')}><Icon name="send" />Invite selected ({chosen.length})</button>}
           <button className="btn" onClick={() => setPopup('roles')}><Icon name="tests" />Job roles</button>
           <button className="btn" onClick={() => setPopup('csv')}><Icon name="upload" />Import CSV</button>
           <button className="btn pri" onClick={openAdd}><Icon name="plus" />Add person</button>
         </div>
         <div className="seg" role="tablist">
-          <button role="tab" aria-selected={isCand} className={isCand ? 'on' : ''} onClick={() => setTab('candidate')}>Candidates <span>{candidates.length}</span></button>
-          <button role="tab" aria-selected={!isCand} className={!isCand ? 'on' : ''} onClick={() => setTab('team')}>Company team <span>{team.length}</span></button>
+          <button role="tab" aria-selected={isCand} className={isCand ? 'on' : ''} onClick={() => { setTab('candidate'); setPage(1); }}>Candidates <span>{candidates.length}</span></button>
+          <button role="tab" aria-selected={!isCand} className={!isCand ? 'on' : ''} onClick={() => { setTab('team'); setPage(1); }}>Company team <span>{team.length}</span></button>
         </div>
         <div className="row" style={{ margin: '12px 0' }}>
-          <input className="sp" type="search" aria-label="Search people" placeholder="Search by name, email, phone or job role" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="sp" type="search" aria-label="Search people" placeholder="Search by name, email, phone or job role" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
           {isCand && (
-            <select aria-label="Filter by job role" value={roleF} onChange={(e) => setRoleF(e.target.value)} style={{ maxWidth: 220 }}>
+            <select aria-label="Filter by job role" value={roleF} onChange={(e) => { setRoleF(e.target.value); setPage(1); }} style={{ maxWidth: 220 }}>
               <option value="">All job roles</option>
               {roleOpts.map((r) => <option key={r}>{r}</option>)}
             </select>
@@ -100,11 +112,12 @@ export default function People() {
         </div>
         <div className="scroll">
           <table className="t">
-            <thead><tr><th className="idx">#</th><th>Person</th>{isCand ? <th>Job role</th> : <th>Type</th>}<th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr>{isCand && <th className="idx"><input type="checkbox" aria-label="Select all candidates" checked={allTicked} onChange={() => setSel(allTicked ? [] : tickable.map((u) => u._id))} /></th>}<th className="idx">#</th><th>Person</th>{isCand ? <th>Job role</th> : <th>Type</th>}<th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-              {list.map((u, i) => (
+              {pageRows.map((u, i) => (
                 <tr key={u._id}>
-                  <td className="idx" data-l="#">{i + 1}</td>
+                  {isCand && <td className="idx"><input type="checkbox" aria-label={`Select ${u.name}`} disabled={!u.active} checked={sel.includes(u._id)} onChange={() => setSel((p) => (p.includes(u._id) ? p.filter((x) => x !== u._id) : [...p, u._id]))} /></td>}
+                  <td className="idx" data-l="#">{(pg - 1) * SIZE + i + 1}</td>
                   <td className="person">
                     <b>{u.name}</b>
                     <small>{u.email}</small>
@@ -126,12 +139,14 @@ export default function People() {
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td colSpan={5} className="mut">{needle || roleF ? 'No one matches your search.' : isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
+              {!list.length && <tr><td colSpan={6} className="mut">{needle || roleF ? 'No one matches your search.' : isCand ? 'No candidates yet. Click Add person or Import CSV.' : 'No company team members yet.'}</td></tr>}
             </tbody>
           </table>
         </div>
+        <Pager page={pg} total={list.length} size={SIZE} onPage={setPage} />
       </div>
 
+      {popup === 'invite' && <InviteModal people={chosen} onClose={() => setPopup(null)} onDone={() => setSel([])} />}
       {popup === 'roles' && <JobRolesModal onClose={() => setPopup(null)} />}
       {popup === 'add' && (
         <Modal onClose={() => setPopup(null)}>

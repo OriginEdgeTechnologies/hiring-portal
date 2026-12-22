@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { api, toast } from '../../api.js';
 import { useJobRoles, JobRolesModal } from '../../components/JobRoles.jsx';
 import CsvImport from '../../components/CsvImport.jsx';
-import { Icon } from '../../components/ui.jsx';
+import { Icon, Modal, Pager } from '../../components/ui.jsx';
 
 export default function Questions() {
   const JOB_ROLES = useJobRoles();
   const [role, setRole] = useState('');
   const [rolesOpen, setRolesOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [edit, setEdit] = useState(null); // question being edited
+  const [editErr, setEditErr] = useState('');
   const [list, setList] = useState([]);
   const blank = { tech: '', type: 'mcq', text: '', options: ['', '', '', ''], answerIndex: 0, marks: 1 };
   const [f, setF] = useState(blank);
@@ -17,7 +20,7 @@ export default function Questions() {
 
   const load = () => !role ? setList([]) : api(`/admin/questions?role=${encodeURIComponent(role)}`).then((l) => { setList(l); setSel([]); });
   useEffect(() => { if (JOB_ROLES.length && !JOB_ROLES.includes(role)) setRole(JOB_ROLES[0]); }, [JOB_ROLES, role]);
-  useEffect(() => { setTechF(''); load(); }, [role]);
+  useEffect(() => { setTechF(''); setPage(1); load(); }, [role]);
   const techs = [...new Set(list.map((q) => q.tech).filter(Boolean))].sort();
   const all = list;
   const shown = techF ? all.filter((q) => q.tech === techF) : all;
@@ -51,11 +54,64 @@ export default function Questions() {
       toast(e2.message);
     }
   };
+  const fields = (s, setS, p) => (
+    <>
+      <div className="field"><label htmlFor={p + 'qt'}>Technology / topic</label><input id={p + 'qt'} required list={p + "techlist"} value={s.tech} onChange={(e) => setS({ ...s, tech: e.target.value })} placeholder="Pick one or type a new technology" /><datalist id={p + "techlist"}>{techs.map((t) => <option key={t} value={t} />)}</datalist></div>
+      <div className="field">
+        <label htmlFor={p + 'qty'}>Type</label>
+        <select id={p + 'qty'} value={s.type} onChange={(e) => setS({ ...s, type: e.target.value })}>
+          <option value="mcq">Multiple choice (auto-graded)</option>
+          <option value="text">Written answer (interviewer grades)</option>
+        </select>
+      </div>
+      <div className="field"><label htmlFor={p + 'qq'}>Question</label><textarea id={p + 'qq'} required value={s.text} onChange={(e) => setS({ ...s, text: e.target.value })} /></div>
+      {s.type === 'mcq' && (
+        <>
+          {s.options.map((o, i) => (
+            <div className="field" key={i}>
+              <label htmlFor={`${p}o${i}`}>Option {i + 1}</label>
+              <input id={`${p}o${i}`} value={o} onChange={(e) => setS({ ...s, options: s.options.map((x, j) => (j === i ? e.target.value : x)) })} />
+            </div>
+          ))}
+          <div className="field">
+            <label htmlFor={p + 'qa'}>Correct option</label>
+            <select id={p + 'qa'} value={s.answerIndex} onChange={(e) => setS({ ...s, answerIndex: Number(e.target.value) })}>
+              {s.options.map((_, i) => <option key={i} value={i}>Option {i + 1}</option>)}
+            </select>
+          </div>
+        </>
+      )}
+      <div className="field"><label htmlFor={p + 'qm'}>Marks</label><input id={p + 'qm'} type="number" min="1" value={s.marks} onChange={(e) => setS({ ...s, marks: e.target.value })} /></div>
+    </>
+  );
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setEditErr('');
+    try {
+      await api(`/admin/questions/${edit._id}`, { method: 'PUT', body: { ...edit, role } });
+      toast('Question saved');
+      setEdit(null);
+      load();
+    } catch (e2) { setEditErr(e2.message); }
+  };
+  const startEdit = (q) => { setEditErr(''); setEdit({ _id: q._id, tech: q.tech, type: q.type, text: q.text, options: [...(q.options || []), '', '', '', ''].slice(0, Math.max(4, (q.options || []).length)), answerIndex: q.answerIndex ?? 0, marks: q.marks }); };
+  const PER = 10;
+  const pg = Math.min(page, Math.max(1, Math.ceil(shown.length / PER)));
   const allTicked = shown.length > 0 && shown.every((q) => sel.includes(q._id));
   const toggleOne = (id) => setSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
     <div className="band">
+      {edit && (
+        <Modal onClose={() => setEdit(null)}>
+          <h2><Icon name="questions" />Edit question</h2>
+          <form onSubmit={saveEdit}>
+            {fields(edit, setEdit, 'e')}
+            {editErr && <p className="err">{editErr}</p>}
+            <div className="row"><button className="btn pri">Save changes</button><button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button></div>
+          </form>
+        </Modal>
+      )}
       {rolesOpen && <JobRolesModal onClose={() => setRolesOpen(false)} />}
       <div className="wrap g2" style={{ alignItems: 'start' }}>
         <div className="card">
@@ -68,7 +124,7 @@ export default function Questions() {
           </div>
           <div className="row" style={{ marginBottom: 6 }}>
             <p className="mut sp" style={{ fontSize: 14, margin: 0 }}>{techF ? `${shown.length} of ${list.length} questions` : `${list.length} questions`} for {role}</p>
-            <select style={{ width: 'auto' }} value={techF} onChange={(e) => { setTechF(e.target.value); setSel([]); }} aria-label="Technology">
+            <select style={{ width: 'auto' }} value={techF} onChange={(e) => { setTechF(e.target.value); setSel([]); setPage(1); }} aria-label="Technology">
               <option value="">All technologies</option>
               {techs.map((t) => <option key={t} value={t}>{t} ({list.filter((q) => q.tech === t).length})</option>)}
             </select>
@@ -81,7 +137,7 @@ export default function Questions() {
               <button className="btn sm" style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }} onClick={() => (techF ? delMany({ ids: shown.map((q) => q._id) }, `ALL ${shown.length} ${techF} questions`) : delMany({ role, all: true }, `ALL ${list.length} questions for ${role}`))}>Delete all {shown.length}</button>
             </div>
           )}
-          {shown.map((q, qi) => (
+          {shown.slice((pg - 1) * PER, pg * PER).map((q, qi0) => { const qi = (pg - 1) * PER + qi0; return (
             <div className="ans" key={q._id}>
               <div className="row">
                 <input type="checkbox" style={{ width: 18, minHeight: 18, accentColor: 'var(--ac)' }} checked={sel.includes(q._id)} onChange={() => toggleOne(q._id)} aria-label="Select question" />
@@ -89,6 +145,7 @@ export default function Questions() {
                 <span className="pill">{q.tech}</span>
                 <span className="pill">{q.type === 'mcq' ? 'Multiple choice' : `Written · ${q.marks} marks`}</span>
                 <span className="sp" />
+                <button className="btn sm" onClick={() => startEdit(q)}><Icon name="user" />Edit</button>
                 <button className="btn sm" onClick={() => del(q._id)}>Delete</button>
               </div>
               <p style={{ margin: '8px 0 4px' }}>{q.text}</p>
@@ -100,7 +157,8 @@ export default function Questions() {
                 </small>
               )}
             </div>
-          ))}
+          ); })}
+          <Pager page={pg} total={shown.length} size={PER} onPage={setPage} />
         </div>
         <div style={{ display: 'grid', gap: 16 }}>
         <CsvImport
@@ -117,32 +175,7 @@ export default function Questions() {
         <div className="card">
           <h2>Add a question to {role}</h2>
           <form onSubmit={submit}>
-            <div className="field"><label htmlFor="qt">Technology / topic</label><input id="qt" required list="techlist" value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} placeholder="Pick one or type a new technology" /><datalist id="techlist">{techs.map((t) => <option key={t} value={t} />)}</datalist></div>
-            <div className="field">
-              <label htmlFor="qty">Type</label>
-              <select id="qty" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
-                <option value="mcq">Multiple choice (auto-graded)</option>
-                <option value="text">Written answer (interviewer grades)</option>
-              </select>
-            </div>
-            <div className="field"><label htmlFor="qq">Question</label><textarea id="qq" required value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></div>
-            {f.type === 'mcq' && (
-              <>
-                {f.options.map((o, i) => (
-                  <div className="field" key={i}>
-                    <label htmlFor={`o${i}`}>Option {i + 1}</label>
-                    <input id={`o${i}`} value={o} onChange={(e) => setF({ ...f, options: f.options.map((x, j) => (j === i ? e.target.value : x)) })} />
-                  </div>
-                ))}
-                <div className="field">
-                  <label htmlFor="qa">Correct option</label>
-                  <select id="qa" value={f.answerIndex} onChange={(e) => setF({ ...f, answerIndex: Number(e.target.value) })}>
-                    {[0, 1, 2, 3].map((i) => <option key={i} value={i}>Option {i + 1}</option>)}
-                  </select>
-                </div>
-              </>
-            )}
-            <div className="field"><label htmlFor="qm">Marks</label><input id="qm" type="number" min="1" value={f.marks} onChange={(e) => setF({ ...f, marks: e.target.value })} /></div>
+            {fields(f, setF, 'q')}
             {err && <p className="err">{err}</p>}
             <button className="btn pri">Add question</button>
           </form>

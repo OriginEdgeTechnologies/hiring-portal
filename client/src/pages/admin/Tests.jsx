@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, toast } from '../../api.js';
 import { useJobRoles } from '../../components/JobRoles.jsx';
-import { Icon, fmtDate } from '../../components/ui.jsx';
+import { Icon, fmtDate, Pager } from '../../components/ui.jsx';
 
 const blank = { title: '', role: '', techs: [], count: 5, duration: 15, maxStrikes: 3, camera: true, fullscreen: true, interviewer: '', startsAt: '' };
 
@@ -14,6 +14,7 @@ export default function Tests() {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [roleF, setRoleF] = useState('');
+  const [page, setPage] = useState(1);
 
   const load = () => api('/admin/tests').then(setTests);
   useEffect(() => {
@@ -61,8 +62,8 @@ export default function Tests() {
           {!tests.length && <p className="mut">No tests yet. Create one on the right.</p>}
           {tests.length > 0 && (
             <div className="row" style={{ margin: '8px 0 12px' }}>
-              <input className="sp" type="search" aria-label="Search tests" placeholder="Search by title, role or technology" value={q} onChange={(e) => setQ(e.target.value)} />
-              <select aria-label="Filter by job role" value={roleF} onChange={(e) => setRoleF(e.target.value)} style={{ maxWidth: 200 }}>
+              <input className="sp" type="search" aria-label="Search tests" placeholder="Search by title, role or technology" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+              <select aria-label="Filter by job role" value={roleF} onChange={(e) => { setRoleF(e.target.value); setPage(1); }} style={{ maxWidth: 200 }}>
                 <option value="">All job roles</option>
                 {[...new Set(tests.map((t) => t.role))].sort().map((r) => <option key={r}>{r}</option>)}
               </select>
@@ -73,17 +74,18 @@ export default function Tests() {
             <table className="t stack">
               <thead><tr><th className="idx">#</th><th>Test</th><th>Rules</th><th>Interviewer</th></tr></thead>
               <tbody>
-                {shown.map((t, i) => (
+                {shown.slice((Math.min(page, Math.ceil(shown.length / 8)) - 1) * 8, Math.min(page, Math.ceil(shown.length / 8)) * 8).map((t, i0) => { const i = (Math.min(page, Math.ceil(shown.length / 8)) - 1) * 8 + i0; return (
                   <tr key={t._id}>
                     <td className="idx" data-l="#">{i + 1}</td>
                     <td><b>{t.title}</b><br /><small>{t.role} · {t.techs.join(', ')}</small></td>
                     <td><small>{t.count} questions · {t.duration} min · {t.startsAt ? `opens ${fmtDate(t.startsAt)}` : 'open any time'}<br />Closes on violation {t.maxStrikes} · {t.camera ? 'Camera' : 'No camera'} · {t.fullscreen ? 'Fullscreen' : 'Windowed'}</small></td>
                     <td>{t.interviewer?.name || '—'}</td>
                   </tr>
-                ))}
+                ); })}
               </tbody>
             </table>
           )}
+          <Pager page={Math.min(page, Math.max(1, Math.ceil(shown.length / 8)))} total={shown.length} size={8} onPage={setPage} />
         </div>
         <div className="card">
           <h2><Icon name="plus" />Create a test</h2>

@@ -113,3 +113,22 @@ export function Gauge({ value }) {
     </div>
   );
 }
+
+// Page controls for long lists: slice with pageSlice(), show <Pager/> under it.
+export const PAGE_SIZE = 10;
+export function Pager({ page, total, size = PAGE_SIZE, onPage }) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (total <= size) return null;
+  const from = (page - 1) * size + 1;
+  const to = Math.min(total, page * size);
+  return (
+    <div className="row pager" style={{ justifyContent: 'space-between', marginTop: 12 }}>
+      <small className="mut">{from}–{to} of {total}</small>
+      <div className="row">
+        <button className="btn sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Previous</button>
+        <small>Page {page} of {pages}</small>
+        <button className="btn sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
+      </div>
+    </div>
+  );
+}
