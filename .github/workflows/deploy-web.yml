@@ -26,6 +26,40 @@ jobs:
         env:
           VITE_BASE: /hiring/
       - name: Upload to Hostinger
+        id: up1
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          timeout: 180000
+          local-dir: client/dist/
+          server-dir: ${{ secrets.FTP_DIR || 'public_html/hiring/' }}
+          # Never overwrite the API address you set on the server
+          exclude: |
+            **/config.js
+      - name: Upload to Hostinger (retry 2)
+        id: up2
+        if: steps.up1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          timeout: 180000
+          local-dir: client/dist/
+          server-dir: ${{ secrets.FTP_DIR || 'public_html/hiring/' }}
+          # Never overwrite the API address you set on the server
+          exclude: |
+            **/config.js
+      - name: Upload to Hostinger (retry 3)
+        id: up3
+        if: steps.up1.outcome == 'failure' && steps.up2.outcome == 'failure'
+        continue-on-error: false
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
