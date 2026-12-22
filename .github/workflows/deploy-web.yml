@@ -1,5 +1,5 @@
 # Every push that changes the web app builds it and uploads it to Hostinger (originedgetech.com/hiring).
-# The API (server/) is deployed by Render on its own from the same push.
+# The API (server/) is deployed by Render on its own from the same push (retry: an upload can fail once).
 name: Deploy web to Hostinger
 
 on:
