@@ -8,7 +8,8 @@ import { StatusPill, VerdictPill } from '../components/ui.jsx';
 const techsOf = (a) => (a.techs?.length ? a.techs : a.test?.techs || []);
 
 export function ResultsTable({ list }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const showVerdict = user.role === 'interviewer'; // only interviewers record a verdict
   const [busyId, setBusyId] = useState(null);
   const resend = async (id) => {
     if (busyId) return;
@@ -28,7 +29,7 @@ export function ResultsTable({ list }) {
     <div className="scroll">
       <table className="t stack">
         <thead>
-          <tr><th className="idx">#</th><th>Candidate</th><th>Test</th><th>Status</th><th className="n">Score</th><th className="n">Strikes</th><th>Verdict</th><th></th></tr>
+          <tr><th className="idx">#</th><th>Candidate</th><th>Test</th><th>Status</th><th className="n">Score</th><th className="n">Strikes</th>{showVerdict && <th>Verdict</th>}<th></th></tr>
         </thead>
         <tbody>
           {list.map((a, i) => {
@@ -41,7 +42,7 @@ export function ResultsTable({ list }) {
                 <td><StatusPill status={a.status} /></td>
                 <td className="n">{a.score != null ? `${a.score}/${a.total}` : '—'}</td>
                 <td className="n">{started ? `${a.strikes}/${a.test?.maxStrikes ?? 3}` : '—'}</td>
-                <td><VerdictPill v={a.verdict} /></td>
+                {showVerdict && <td><VerdictPill v={a.verdict} /></td>}
                 <td>{started ? <Link className="btn sm" to={`/report/${a._id}`}>Open report</Link> : can('candidates.invite') && <button className="btn sm" disabled={!!busyId} onClick={() => resend(a._id)}>{busyId === a._id ? 'Sending…' : 'Resend email'}</button>}</td>
               </tr>
             );
