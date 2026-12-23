@@ -123,8 +123,8 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .ico-in:has(.tog) input{padding-right:46px}
 
 /* Illustrated background (sign-in and candidate pages; not the live test) */
-body.illus{background:url(/bg-left.png) no-repeat left bottom/auto min(88vh,800px) fixed,url(/bg-right.png) no-repeat right bottom/auto min(88vh,800px) fixed,#eff6fe}
-@media(max-width:1150px){body.illus{background-image:none}}
+body.illus{background:url(/bg-left.png) no-repeat left bottom/auto 100vh fixed,url(/bg-right.png) no-repeat right bottom/auto 100vh fixed,#eff6fe}
+@media(max-width:800px){body.illus{background-image:none}}
 
 /* ===== Candidate UI (sign in, resume, recruitment journey, instructions, live test, submitted) ===== */
 .cand .brand small{display:none}
