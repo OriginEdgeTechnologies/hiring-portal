@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, toast } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Icon } from '../../components/ui.jsx';
@@ -15,14 +15,15 @@ const toBase64 = (file) =>
 
 // The first screen a candidate sees. Their tests appear after the resume is submitted.
 export default function ResumeUpload() {
-  const { user, refresh } = useAuth();
+  const { refresh } = useAuth();
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const input = useRef(null);
 
-  const pick = (e) => {
-    const f = e.target.files[0] || null;
-    setFile(f);
+  const choose = (f) => {
+    setFile(f || null);
     setError(f && !/\.(pdf|docx?)$/i.test(f.name) ? 'Choose a PDF or Word file (.pdf, .doc, .docx)' : f && f.size > MAX ? 'The file is too large. The limit is 2 MB.' : '');
   };
 
@@ -42,17 +43,27 @@ export default function ResumeUpload() {
   };
 
   return (
-    <div className="band">
-      <div className="wrap" style={{ maxWidth: 560 }}>
+    <div className="band cand">
+      <div className="wrap" style={{ maxWidth: 820 }}>
+        <h1 className="pg">Upload your resume</h1>
+        <p className="pgsub">Submit your latest resume to continue to your assessment.</p>
         <form className="card" onSubmit={submit}>
-          <h2><Icon name="upload" />Submit your resume</h2>
-          <p className="mut">Hi {user.name}. Upload your resume to see your test.</p>
-          <div className="field">
-            <label htmlFor="cv">Resume (PDF or Word, up to 2 MB)</label>
-            <input id="cv" type="file" accept=".pdf,.doc,.docx" required onChange={pick} />
+          <div
+            className={`drop ${over ? 'over' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => { e.preventDefault(); setOver(false); choose(e.dataTransfer.files[0]); }}
+          >
+            <Icon name="file" />
+            {file ? <b className="fname">{file.name}</b> : <b>Drag and drop your resume here</b>}
+            <button type="button" className="linkbtn" onClick={() => input.current.click()}>{file ? 'Choose another file' : 'Browse files'}</button>
+            <small>PDF or Word · Maximum 2 MB</small>
+            <input ref={input} type="file" accept=".pdf,.doc,.docx" hidden onChange={(e) => choose(e.target.files[0])} />
           </div>
-          {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
-          <button className="btn pri" disabled={!file || !!error || busy}><Icon name="upload" />{busy ? 'Uploading…' : 'Submit resume'}</button>
+          {error && <p role="alert" className="err" style={{ marginTop: 10 }}>{error}</p>}
+          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+            <button className="btn pri big" disabled={!file || !!error || busy}>{busy ? 'Uploading…' : 'Upload & Continue'}</button>
+          </div>
         </form>
       </div>
     </div>

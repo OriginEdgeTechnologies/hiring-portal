@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import { useAuth, ROLE_LABEL, HOME } from './auth.jsx';
+import CandidateHeader from './components/CandidateHeader.jsx';
 import { Icon, Logo, Toaster, useIllustration } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ChangePassword from './pages/ChangePassword.jsx';
@@ -59,9 +60,17 @@ function CandidateBg() {
 
 function Shell() {
   const { user, logout } = useAuth();
+  if (user.role === 'candidate') {
+    return (
+      <>
+        <CandidateBg />
+        <CandidateHeader />
+        <Outlet />
+      </>
+    );
+  }
   return (
     <>
-      {user.role === 'candidate' && <CandidateBg />}
       <header className="top">
         <Logo />
         <span className="sp" />

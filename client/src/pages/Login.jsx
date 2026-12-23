@@ -30,28 +30,28 @@ export default function Login() {
   };
 
   return (
-    <div className="band">
-      <div className="login solo">
-        <div className="card">
-          <div style={{ marginBottom: 18 }}><Logo size={52} /></div>
-          <h1>Sign in</h1>
-          
-          <form onSubmit={submit}>
-            <div className="field">
-              <label htmlFor="le">ID</label>
-              <div className="ico-in"><Icon name="mail" /><input id="le" type="email" required autoComplete="username" placeholder="Your ID" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+    <div className="signin cand">
+      <div className="signin-card">
+        <div className="signin-logo"><Logo size={58} /></div>
+        <h1>Sign in to your account</h1>
+        <p className="sub">Sign in to continue your recruitment journey.</p>
+        <form onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="le">Email address</label>
+            <input id="le" type="email" required autoComplete="username" placeholder="Enter your email address" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="lp">Password</label>
+            <div className="pwf">
+              <input id="lp" type={show ? 'text' : 'password'} required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <button type="button" className="tog" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
             </div>
-            <div className="field">
-              <label htmlFor="lp">Password</label>
-              <div className="ico-in"><Icon name="lock" /><input id="lp" type={show ? 'text' : 'password'} required autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                <button type="button" className="tog" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
-              </div>
-            </div>
-            {err && <p className="err">{err}</p>}
-            <button className="btn pri" style={{ width: '100%' }} disabled={busy}>{busy ? 'Signing in…' : <><Icon name="lock" />Sign in</>}</button>
-          </form>
-        </div>
+          </div>
+          {err && <p className="err">{err}</p>}
+          <button className="btn pri big" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
       </div>
+      <p className="copy">© {new Date().getFullYear()} OriginEdge Technologies. All rights reserved.</p>
     </div>
   );
 }

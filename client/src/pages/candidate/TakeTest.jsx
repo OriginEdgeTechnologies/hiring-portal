@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, toast } from '../../api.js';
-import { Logo, Modal, fmtTime } from '../../components/ui.jsx';
+import { Icon, LINKEDIN_URL, LinkedInBadge, Modal, Stepper, fmtTime, useIllustration } from '../../components/ui.jsx';
+import CandidateHeader from '../../components/CandidateHeader.jsx';
 import QuestionPalette from '../../components/QuestionPalette.jsx';
 
 /*
@@ -78,45 +79,64 @@ export default function TakeTest() {
   if (phase === 'running') return <Running id={id} exam={exam} stream={cam.stream} onEnd={finish} />;
 
   const t = info.test;
+  const chrome = /Chrome|Chromium|Edg\//.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent);
+  const needCam = !!t.camera;
+  const ready = agree && (!needCam || !!cam.stream);
+  const rows = [
+    ['Compatible browser (Chrome)', chrome ? 'ok' : 'warn', chrome ? '' : 'Use Chrome'],
+    ['Camera access', !needCam ? 'ok' : cam.stream ? 'ok' : cam.err ? 'bad' : 'pend', !needCam ? 'Not required' : cam.stream ? '' : cam.err ? 'Blocked' : 'Pending'],
+    ['Fullscreen readiness', !t.fullscreen ? 'ok' : document.fullscreenEnabled ? 'ok' : 'bad', !t.fullscreen ? 'Not required' : document.fullscreenEnabled ? '' : 'Not supported'],
+  ];
   return (
     <>
-      <header className="top"><Logo /></header>
-      <div className="band">
-        <div className="wrap g2" style={{ alignItems: 'start' }}>
-          <div className="card">
-            <h1 style={{ fontSize: 32 }}>{t.title}</h1>
-            <p className="mut">{t.count} questions · {t.duration} minutes</p>
-            <h3>Rules</h3>
-            <ul className="checks">
-              <li>Stay on this page. Do not switch tabs.</li>
-              {t.fullscreen && <li>Stay in fullscreen.</li>}
-              {t.camera && <li>Keep your camera on.</li>}
-              <li>No copy or paste.</li>
-              <li>Do not reload or close the page.</li>
-              <li><b>{t.maxStrikes - 1} warning{t.maxStrikes - 1 === 1 ? '' : 's'} only. Then the test closes.</b></li>
-            </ul>
-            {window.screen?.isExtended && <p className="pill warn">Remove your second screen before you start.</p>}
-            <label className="chk" style={{ marginTop: 10 }}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I agree to the rules
-            </label>
-          </div>
-          <div className="card">
-            <h2>Camera check</h2>
-            {t.camera ? (
-              <>
-                <Video stream={cam.stream} className="pv" />
-                <p className="mut" style={{ fontSize: 14 }}>{cam.stream ? 'Camera working.' : cam.err || 'Please allow the camera.'}</p>
-                <button className="btn" onClick={camOn} disabled={!!cam.stream}>{cam.stream ? 'Camera on' : 'Turn on camera'}</button>
-              </>
-            ) : (
-              <p className="mut">This test does not use the camera.</p>
-            )}
-            <ul className="checks" style={{ marginTop: 12 }}>
-              {t.camera && <li>{cam.stream ? '✓' : '✗'} Camera on</li>}
-              <li>{agree ? '✓' : '✗'} Rules agreed</li>
-            </ul>
-            {err && <p className="err" role="alert"><b>{err}</b></p>}
-            <p style={{ marginTop: 16 }}><button className="btn pri" style={{ width: '100%' }} onClick={start} disabled={starting}>{starting ? 'Starting…' : 'Start test'}</button></p>
+      <Illus />
+      <CandidateHeader />
+      <div className="band cand">
+        <div className="wrap" style={{ maxWidth: 1180 }}>
+          <h1 className="pg">Before you begin</h1>
+          <p className="pgsub">Review the assessment instructions and complete the required checks.</p>
+          <div className="g2 begin">
+            <div className="card">
+              <h2 style={{ fontSize: 24, marginBottom: 4 }}>{t.title}</h2>
+              <div className="facts" style={{ margin: '0 0 14px', borderBottom: '1px solid var(--ln)', paddingBottom: 14 }}>
+                <span><Icon name="file" />{t.count} questions</span>
+                <span><Icon name="clock" />{t.duration} minutes</span>
+              </div>
+              <h3 style={{ fontSize: 20 }}>Assessment rules</h3>
+              <ul className="rl">
+                <li><Icon name="laptop" />Use a laptop or desktop with Chrome{needCam ? ' and a working webcam' : ''}.</li>
+                <li><Icon name="expand" />{t.fullscreen ? 'Stay in fullscreen and do not switch tabs.' : 'Stay on this page and do not switch tabs.'}</li>
+                {needCam && <li><Icon name="camera" />Keep your camera enabled throughout the assessment.</li>}
+                <li><Icon name="ban" />Do not copy, paste or refresh during the assessment.</li>
+                <li><Icon name="lock" />Once started, the assessment cannot be reopened.</li>
+              </ul>
+              <p className="redwarn"><Icon name="alert" />{t.maxStrikes - 1} warning{t.maxStrikes - 1 === 1 ? '' : 's'} only. Repeated rule violations will close the test automatically.</p>
+              {window.screen?.isExtended && <p className="redwarn"><Icon name="alert" />Remove your second screen before you start.</p>}
+              <label className="chk" style={{ marginTop: 12 }}>
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I agree to the assessment instructions
+              </label>
+            </div>
+            <div className="card">
+              <h2 style={{ fontSize: 24 }}>System check</h2>
+              {needCam ? (
+                <div className="camcard">
+                  {cam.stream ? <Video stream={cam.stream} className="pv" /> : (
+                    <>
+                      <Icon name="camera" />
+                      <p className="mut">{cam.err || 'Camera not enabled'}</p>
+                      <button className="btn pri" onClick={camOn}>Enable camera</button>
+                    </>
+                  )}
+                </div>
+              ) : <p className="mut">This test does not use the camera.</p>}
+              <ul className="sysrows">
+                {rows.map(([label, st, note]) => (
+                  <li key={label}><i className={st}>{st === 'ok' ? <Icon name="check" /> : null}</i><span>{label}</span>{note && <em className={st}>{note}</em>}</li>
+                ))}
+              </ul>
+              {err && <p className="err" role="alert"><b>{err}</b></p>}
+              <button className="btn pri big" style={{ width: '100%', marginTop: 14 }} onClick={start} disabled={starting || !ready}>{starting ? 'Starting…' : 'Start assessment'}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -135,19 +155,34 @@ function Video({ stream, ...props }) {
   return <video ref={ref} autoPlay muted playsInline {...props} />;
 }
 
+function Illus() {
+  useIllustration();
+  return null;
+}
+
 function Done({ result }) {
   const closed = result.status === 'terminated';
   return (
-    <div className="band">
-      <div className="wrap card" style={{ maxWidth: 640 }}>
-        <Logo />
-        <h1 style={{ marginTop: 16 }}>{closed ? 'Your test has ended' : 'Thank you! Your test is submitted'}</h1>
-        {closed && <p className="mut">Reason: {result.reason || 'rules were broken'}. Your answers are saved.</p>}
-        <p style={{ fontSize: 17 }}>{closed ? 'Our team will review your test and connect with you soon.' : 'We have received your answers. Our team will review them and connect with you soon. All the best!'}</p>
-        <p className="mut">Meanwhile, follow OriginEdge Technologies on <a href="https://www.linkedin.com/company/originedgetechnologies/posts/" target="_blank" rel="noopener noreferrer"><b>LinkedIn</b></a> for updates.</p>
-        <Link className="btn" to="/my-tests">Back to my tests</Link>
+    <>
+      <Illus />
+      <CandidateHeader />
+      <div className="band cand">
+        <div className="card donecard">
+          <span className={`bigtick ${closed ? 'warn' : ''}`}>{closed ? <Icon name="alert" /> : <Icon name="check" />}</span>
+          <h1>{closed ? 'Your test has ended' : 'Assessment submitted successfully'}</h1>
+          <p className="sub">{closed ? `Reason: ${result.reason || 'rules were broken'}. Your answers are saved.` : 'Thank you for participating in the OriginEdge recruitment process.'}</p>
+          <span className="tag warn">Result awaited</span>
+          <Stepper state="submitted" done />
+          <p style={{ fontSize: 16, margin: '4px 0 0' }}>{closed ? 'Our team will review your test and connect with you soon.' : 'We have received your answers. Our team will review them and connect with you soon. All the best!'}</p>
+          <div className="lnk">
+            <LinkedInBadge />
+            <div className="sp"><b>Stay connected with OriginEdge Technologies</b><br /><small>Follow our LinkedIn page for recruitment updates and future opportunities.</small></div>
+            <a className="btn pri" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">Follow us on LinkedIn <Icon name="ext" /></a>
+          </div>
+          <Link className="btn big" to="/my-tests">Back to My Recruitment</Link>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -322,33 +357,50 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
   };
   const unanswered = questions.filter((x) => answers[x._id] == null || answers[x._id] === '').length;
 
+  const answeredN = questions.length - unanswered;
+  const lastQ = idx === questions.length - 1;
+  const clear = () => {
+    clearTimeout(textTimer.current);
+    setAnswers({ ...answers, [q._id]: q.type === 'mcq' ? null : '' });
+    save(q._id, '');
+  };
+  const next = () => (lastQ ? setConfirm(true) : setIdx(idx + 1));
+
   return (
     <div className="ex">
-      <header className="exh">
-        <div className="sp"><b>{test.title}</b><br /><small>{questions.length} questions · proctored</small></div>
+      <header className="exh cand">
+        <div className="brand"><img className="logo" src={`${import.meta.env.BASE_URL}logo.png`} style={{ height: 42 }} alt="OriginEdge Technologies" /></div>
+        <span className="vsep" />
+        <b className="sp extitle">{test.title}</b>
         <div className="pips" title="Violations">
           Violations {Array.from({ length: test.maxStrikes }, (_, i) => <i key={i} className={i < strikes ? 'on' : ''} />)}
         </div>
-        <div className={`tm ${left < 120000 ? 'low' : ''}`}>{fmtTime(left)}</div>
-        {stream ? <video id="cam" ref={camRef} autoPlay muted playsInline /> : <div className="camoff">{test.camera ? 'Camera off' : 'No camera'}</div>}
+        <span className="vsep" />
+        <div className="camlive">
+          {stream ? <video id="cam" ref={camRef} autoPlay muted playsInline /> : null}
+          <Icon name="camera" /><i className={stream ? 'dot on' : 'dot'} title={stream ? 'Camera on' : test.camera ? 'Camera off' : 'No camera'} />
+        </div>
+        <span className="vsep" />
+        <div className={`tm ${left < 120000 ? 'low' : ''}`}><Icon name="clock" />{fmtTime(left)} remaining</div>
       </header>
       <div className="exb">
-        <aside>
-          <QuestionPalette questions={questions} answers={answers} flags={flags} idx={idx} setIdx={setIdx} />
-        </aside>
         <main>
-          <div className="card">
+          <div className="card qcard">
             <div className="row">
-              <span className="pill">Question {idx + 1} of {questions.length}</span>
-              <span className="pill">{q.tech}</span>
-              <span className="pill">{q.marks} mark{q.marks > 1 ? 's' : ''}</span>
+              <b className="sp">Question {idx + 1} of {questions.length}</b>
+              <button className="linkbtn sm" onClick={() => setFlags(flags.includes(q._id) ? flags.filter((x) => x !== q._id) : [...flags, q._id])}>
+                {flags.includes(q._id) ? 'Unmark review' : 'Mark for review'}
+              </button>
             </div>
+            <div className="prog"><i style={{ width: `${((idx + 1) / questions.length) * 100}%` }} /></div>
             <p className="qtext">{q.text}</p>
             {q.type === 'mcq' ? (
               q.options.map((o, j) => (
                 <label className="opt" key={j}>
                   <input type="radio" name={`q${q._id}`} checked={answers[q._id] === j} onChange={() => choose(j)} />
-                  {o}
+                  <span className="rd" />
+                  <b className="ltr">{String.fromCharCode(65 + j)}</b>
+                  <span className="otx">{o}</span>
                 </label>
               ))
             ) : (
@@ -357,18 +409,19 @@ function Running({ id, exam, stream: initialStream, onEnd }) {
                 <small className="mut">Pasting is disabled.</small>
               </>
             )}
-            <div className="row" style={{ marginTop: 16 }}>
-              <button className="btn" disabled={!idx} onClick={() => setIdx(idx - 1)}>Previous</button>
-              <button className="btn" onClick={() => setFlags(flags.includes(q._id) ? flags.filter((x) => x !== q._id) : [...flags, q._id])}>
-                {flags.includes(q._id) ? 'Unmark review' : 'Mark for review'}
-              </button>
-              <span className="sp" />
-              {idx < questions.length - 1
-                ? <button className="btn dark" onClick={() => setIdx(idx + 1)}>Next</button>
-                : <button className="btn pri" onClick={() => setConfirm(true)}>Submit test</button>}
+            <div className="qfoot">
+              <button className="btn" disabled={!idx} onClick={() => setIdx(idx - 1)}><Icon name="chevl" />Previous</button>
+              <button className="linkbtn" onClick={clear}>Clear response</button>
+              <button className="btn pri big" onClick={next}>{lastQ ? 'Save & Submit' : 'Save & Next'}{!lastQ && <Icon name="chevr" />}</button>
             </div>
           </div>
         </main>
+        <aside className="card navcard">
+          <h2 style={{ fontSize: 24, marginBottom: 2 }}>Question navigation</h2>
+          <p className="mut">{answeredN} answered · {unanswered} unanswered</p>
+          <QuestionPalette questions={questions} answers={answers} flags={flags} idx={idx} setIdx={setIdx} />
+          <button className="btn subm" onClick={() => setConfirm(true)}>Submit test</button>
+        </aside>
       </div>
 
       {warning && (

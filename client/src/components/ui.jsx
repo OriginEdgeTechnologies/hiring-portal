@@ -26,6 +26,13 @@ const PATHS = {
   check: 'M20 6L9 17l-5-5',
   key: 'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
   eyeoff: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',
+  laptop: 'M4 5h16v11H4zM2 20h20',
+  expand: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
+  ban: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM4.9 4.9l14.2 14.2',
+  chevl: 'M15 18l-6-6 6-6',
+  chevr: 'M9 18l6-6-6-6',
+  ext: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 export function Icon({ name, className = '' }) {
@@ -137,4 +144,31 @@ export function useIllustration() {
     document.body.classList.add('illus');
     return () => document.body.classList.remove('illus');
   }, []);
+}
+
+export const LINKEDIN_URL = 'https://www.linkedin.com/company/originedgetechnologies/posts/';
+
+export function LinkedInBadge() {
+  return (
+    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0a66c2" />
+      <path fill="#fff" d="M6.5 9.5h2.4V18H6.5zM7.7 5.8a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM10.6 9.5h2.3v1.2c.4-.7 1.3-1.4 2.6-1.4 2.6 0 3.1 1.7 3.1 3.9V18h-2.4v-4.2c0-1 0-2.2-1.4-2.2s-1.6 1.1-1.6 2.2V18h-2.4z" />
+    </svg>
+  );
+}
+
+// Recruitment progress. state: ready | progress | submitted | scheduled
+export function Stepper({ state = 'ready', done = false }) {
+  const first = { ready: 'Ready to start', progress: 'In progress', submitted: 'Submitted · Result awaited', scheduled: 'Scheduled' }[state];
+  const steps = [['Assessment Round', first], ['Role-Based Interview', 'Pending'], ['HR Round', 'Pending']];
+  return (
+    <ol className={`stepper ${done ? 'sdone' : ''}`}>
+      {steps.map(([t, s], i) => (
+        <li key={t} className={i === 0 ? (state === 'submitted' ? 'done' : 'now') : ''}>
+          <span className="dot">{i === 0 && state === 'submitted' ? <Icon name="check" /> : done ? '' : i + 1}</span>
+          <span><b>{t}</b><small className={i === 0 ? 'cur' : ''}>{s}</small></span>
+        </li>
+      ))}
+    </ol>
+  );
 }
