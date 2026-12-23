@@ -141,8 +141,10 @@ function Done({ result }) {
     <div className="band">
       <div className="wrap card" style={{ maxWidth: 640 }}>
         <Logo />
-        <h1 style={{ marginTop: 16 }}>{closed ? 'Test closed' : 'Test submitted'}</h1>
-        <p>{closed ? `Reason: ${result.reason || 'rules were broken'}. Your answers are saved.` : 'Thank you. Your answers are saved.'}</p>
+        <h1 style={{ marginTop: 16 }}>{closed ? 'Your test has ended' : 'Thank you! Your test is submitted'}</h1>
+        {closed && <p className="mut">Reason: {result.reason || 'rules were broken'}. Your answers are saved.</p>}
+        <p style={{ fontSize: 17 }}>{closed ? 'Our team will review your test and connect with you soon.' : 'We have received your answers. Our team will review them and connect with you soon. All the best!'}</p>
+        <p className="mut">Meanwhile, follow OriginEdge Technologies on <a href="https://www.linkedin.com/company/originedgetechnologies/posts/" target="_blank" rel="noopener noreferrer"><b>LinkedIn</b></a> for updates.</p>
         <Link className="btn" to="/my-tests">Back to my tests</Link>
       </div>
     </div>
