@@ -51,13 +51,13 @@ const istTime = (d) => new Date(d).toLocaleTimeString('en-IN', { ...IST, hour: '
 
 export function inviteEmail(candidate, test) {
   const start = test.startsAt ? new Date(test.startsAt) : null;
-  const joinBy = start ? new Date(start.getTime() - 10 * 60_000) : null; // everyone should be in 10 minutes early
+  const joinBy = start ? new Date(start.getTime() - 15 * 60_000) : null; // everyone should be in 15 minutes early
   return pack(
     `Your OriginEdge test: ${test.title}${start ? ` · ${istDate(start)}, ${istTime(start)} IST` : ''}`,
     `Hi ${candidate.name}, you're invited`,
     [
       `Test: ${test.title} · ${test.count} questions · ${test.duration} minutes`,
-      start ? `When: ${istDate(start)}, ${istTime(start)} IST (join by ${istTime(joinBy)})` : 'When: open now',
+      start ? `When: ${istDate(start)}, ${istTime(start)} IST (please join by ${istTime(joinBy)}, 15 minutes before the test starts)` : 'When: open now',
       `Login ID: ${candidate.email}`,
       `Password: ${candidate.phone ? `${candidate.phone} (your phone number)` : 'your registered phone number'}`,
     ],
