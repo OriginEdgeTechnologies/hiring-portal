@@ -125,8 +125,8 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 /* Illustrated background (sign-in and candidate pages; not the live test) */
 body.illus{background:linear-gradient(180deg,#f7fbff 0%,#edf5fd 100%) fixed;position:relative}
 body.illus::before,body.illus::after{content:'';position:fixed;top:0;bottom:0;width:min(23vw,380px);background-repeat:no-repeat;background-size:contain;mix-blend-mode:multiply;opacity:.9;pointer-events:none;z-index:-1}
-body.illus::before{left:0;background-image:url(/bg-left.png);background-position:left bottom;-webkit-mask-image:linear-gradient(to right,#000 30%,transparent 100%);mask-image:linear-gradient(to right,#000 30%,transparent 100%)}
-body.illus::after{right:0;background-image:url(/bg-right.png);background-position:right bottom;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 100%);mask-image:linear-gradient(to left,#000 30%,transparent 100%)}
+body.illus::before{left:0;background-image:url(/bg-l2.png);background-position:left bottom;-webkit-mask-image:linear-gradient(to right,#000 30%,transparent 100%);mask-image:linear-gradient(to right,#000 30%,transparent 100%)}
+body.illus::after{right:0;background-image:url(/bg-r2.png);background-position:right bottom;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 100%);mask-image:linear-gradient(to left,#000 30%,transparent 100%)}
 @media(max-width:900px){body.illus::before,body.illus::after{display:none}}
 
 /* ===== Candidate UI (sign in, resume, recruitment journey, instructions, live test, submitted) ===== */
