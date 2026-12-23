@@ -130,3 +130,11 @@ export function Pager({ page, total, size = PAGE_SIZE, onPage }) {
     </div>
   );
 }
+
+// Adds the illustrated page background while the page is mounted.
+export function useIllustration() {
+  useEffect(() => {
+    document.body.classList.add('illus');
+    return () => document.body.classList.remove('illus');
+  }, []);
+}

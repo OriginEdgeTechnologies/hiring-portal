@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth, HOME } from '../auth.jsx';
-import { Icon, Logo } from '../components/ui.jsx';
+import { Icon, Logo, useIllustration } from '../components/ui.jsx';
 
 export default function Login() {
+  useIllustration();
   const { user, login } = useAuth();
   const nav = useNavigate();
   const [email, setEmail] = useState('');

@@ -1,6 +1,6 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import { useAuth, ROLE_LABEL, HOME } from './auth.jsx';
-import { Icon, Logo, Toaster } from './components/ui.jsx';
+import { Icon, Logo, Toaster, useIllustration } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import ChangePassword from './pages/ChangePassword.jsx';
 import Dashboard from './pages/admin/Dashboard.jsx';
@@ -52,10 +52,16 @@ function ResumeGate() {
   return user.needsResume ? <ResumeUpload /> : <Outlet />;
 }
 
+function CandidateBg() {
+  useIllustration();
+  return null;
+}
+
 function Shell() {
   const { user, logout } = useAuth();
   return (
     <>
+      {user.role === 'candidate' && <CandidateBg />}
       <header className="top">
         <Logo />
         <span className="sp" />

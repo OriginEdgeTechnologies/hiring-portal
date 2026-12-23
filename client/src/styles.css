@@ -121,3 +121,7 @@ table.t{width:100%;border-collapse:collapse}.t th{text-align:left;font-size:12px
 .ico-in .tog:hover{color:var(--ac);background:var(--acs)}
 .ico-in .tog .ic{position:static;transform:none;pointer-events:none;width:20px;height:20px;color:inherit}
 .ico-in:has(.tog) input{padding-right:46px}
+
+/* Illustrated background (sign-in and candidate pages; not the live test) */
+body.illus{background:#eff6fe url(/bg-left.png) no-repeat left bottom/auto min(88vh,800px),url(/bg-right.png) no-repeat right bottom/auto min(88vh,800px);background-attachment:fixed}
+@media(max-width:900px){body.illus{background-image:none}}
