@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { User, Question, Test, Attempt, EmailLog, JobRole } from '../models/index.js';
+import { User, Question, Test, Attempt, EmailLog, JobRole, Resume } from '../models/index.js';
 import { permit, forgetUser } from '../middleware/auth.js';
 import { ROLES } from '../config/permissions.js';
 import { sendMail, emailMethod } from '../utils/mailer.js';
 import { credentialsEmail, inviteEmail, assignmentEmail } from '../utils/templates.js';
 import { tempPassword } from '../services/attempts.js';
 import { sendResume } from '../services/resume.js';
+import { ZipStream } from '../services/zip.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
@@ -115,6 +116,35 @@ r.post('/users/bulk', permit('users.manage'), async (req, res) => {
     }
   }
   res.json({ added: results.filter((x) => x.status === 'added').length, skipped: results.filter((x) => x.status === 'skipped').length, results });
+});
+
+// All resumes of the candidates matching the same filters as the People page, as one zip.
+r.get('/resumes.zip', permit('users.manage'), async (req, res) => {
+  const role = clean(req.query.role);
+  const q = clean(req.query.q);
+  const filter = { role: 'candidate', resumeAt: { $ne: null } };
+  if (role) filter.jobRole = role;
+  if (q) {
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: rx }, { email: rx }, { phone: rx }, { jobRole: rx }];
+  }
+  const people = await User.find(filter).select('name email').sort({ name: 1 });
+  if (!people.length) return bad(res, 'No resumes found for this filter');
+  const label = (role || 'all-candidates').replace(/[^\w.-]+/g, '_');
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`resumes-${label}.zip`)}`, 'Cache-Control': 'no-store', 'Access-Control-Expose-Headers': 'Content-Disposition' });
+  const zip = new ZipStream(res);
+  const used = new Set();
+  for (const p of people) {
+    const file = await Resume.findOne({ user: p._id });
+    if (!file?.data) continue;
+    const ext = (/\.[A-Za-z0-9]{1,5}$/.exec(file.filename || '') || [''])[0].toLowerCase();
+    const base = `${p.name} (${p.email})`.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').slice(0, 120);
+    let name = base + ext;
+    for (let n = 2; used.has(name); n++) name = `${base} ${n}${ext}`;
+    used.add(name);
+    await zip.add(name, file.data);
+  }
+  await zip.finish();
 });
 
 r.get('/users/:id/resume', permit('users.manage'), (req, res) => sendResume(res, req.params.id));

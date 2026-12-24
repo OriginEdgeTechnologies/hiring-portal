@@ -46,3 +46,13 @@ export function downloadCsv(filename, text) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// Rows (arrays) to CSV text. Quotes cells that need it and defuses spreadsheet formulas.
+export function toCsv(rows) {
+  const cell = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}

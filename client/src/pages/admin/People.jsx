@@ -4,6 +4,7 @@ import { useAuth, ROLE_LABEL } from '../../auth.jsx';
 import { useJobRoles, JobRolesModal } from '../../components/JobRoles.jsx';
 import { Icon, Modal, Pager } from '../../components/ui.jsx';
 import InviteModal from '../../components/InviteModal.jsx';
+import { downloadCsv, toCsv } from '../../csv.js';
 
 const SIZE = 15;
 import CsvImport from '../../components/CsvImport.jsx';
@@ -85,6 +86,27 @@ export default function People() {
   const allTicked = tickable.length > 0 && tickable.every((u) => sel.includes(u._id));
   const chosen = candidates.filter((u) => sel.includes(u._id) && u.active);
   const roleOpts = [...new Set(candidates.map((u) => u.jobRole).filter(Boolean))].sort();
+  const withResume = list.filter((u) => u.resumeAt).length;
+  const exportCsv = () => {
+    const head = isCand ? ['Name', 'Email', 'Phone', 'Job role', 'Technology', 'Status', 'Resume'] : ['Name', 'Email', 'Phone', 'Type', 'Status'];
+    const rows = list.map((u) => (isCand
+      ? [u.name, u.email, u.phone, u.jobRole, u.tech, u.active ? 'Active' : 'Disabled', u.resumeAt ? 'Yes' : 'No']
+      : [u.name, u.email, u.phone, ROLE_LABEL[u.role], u.active ? 'Active' : 'Disabled']));
+    downloadCsv(`${isCand ? 'candidates' : 'team'}${isCand && roleF ? '-' + roleF.replace(/\W+/g, '_') : ''}.csv`, toCsv([head, ...rows]));
+  };
+  const [zipping, setZipping] = useState(false);
+  const downloadResumes = async () => {
+    if (zipping) return;
+    setZipping(true);
+    toast('Preparing the resume zip…');
+    try {
+      const qs = new URLSearchParams({ ...(roleF ? { role: roleF } : {}), ...(q.trim() ? { q: q.trim() } : {}) }).toString();
+      await apiDownload(`/admin/resumes.zip${qs ? '?' + qs : ''}`, `resumes${roleF ? '-' + roleF.replace(/\W+/g, '_') : ''}.zip`);
+    } catch (e) {
+      toast(e.message);
+    }
+    setZipping(false);
+  };
   const openAdd = () => { setF({ ...blank, role: isCand ? 'candidate' : 'interviewer' }); setErr(''); setPopup('add'); };
 
   return (
@@ -109,6 +131,8 @@ export default function People() {
               {roleOpts.map((r) => <option key={r}>{r}</option>)}
             </select>
           )}
+          <button className="btn" disabled={!list.length} onClick={exportCsv} title="Download the list shown (with the filters) as a CSV file"><Icon name="file" />Download CSV ({list.length})</button>
+          {isCand && <button className="btn" disabled={!withResume || zipping} onClick={downloadResumes} title="Download the resumes of the people shown (with the filters) as one zip"><Icon name="upload" />{zipping ? 'Preparing…' : `Resumes zip (${withResume})`}</button>}
         </div>
         <div className="scroll">
           <table className="t">

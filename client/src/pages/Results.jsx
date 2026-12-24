@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, toast } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { StatusPill, VerdictPill } from '../components/ui.jsx';
+import { Icon, StatusPill, VerdictPill } from '../components/ui.jsx';
+import { downloadCsv, toCsv } from '../csv.js';
 
 // The technologies an attempt was drawn from (the invite may narrow the test's own list).
 const techsOf = (a) => (a.techs?.length ? a.techs : a.test?.techs || []);
@@ -58,15 +59,33 @@ export default function Results() {
   const [list, setList] = useState(null);
   const [status, setStatus] = useState('');
   const [tech, setTech] = useState('');
+  const [role, setRole] = useState('');
+  const [q, setQ] = useState('');
   useEffect(() => {
     api('/results' + (status ? `?status=${status}` : '')).then(setList).catch(() => setList([]));
   }, [status]);
-  const allTechs = [...new Set((list || []).flatMap(techsOf))].sort();
+  const roles = [...new Set((list || []).map((a) => a.test?.role).filter(Boolean))].sort();
+  // Only the technologies of the chosen job role (e.g. BA) are offered.
+  const allTechs = [...new Set((list || []).filter((a) => !role || a.test?.role === role).flatMap(techsOf))].sort();
+  const needle = q.trim().toLowerCase();
+  const shown = list?.filter((a) =>
+    (!role || a.test?.role === role) &&
+    (!tech || techsOf(a).includes(tech)) &&
+    (!needle || [a.candidate?.name, a.candidate?.email, a.test?.title, a.test?.role, techsOf(a).join(' ')].some((v) => String(v || '').toLowerCase().includes(needle))));
+  const exportCsv = () => downloadCsv(`results${role ? '-' + role.replace(/\W+/g, '_') : ''}.csv`, toCsv([
+    ['Name', 'Email', 'Test', 'Job role', 'Technologies', 'Status', 'Score', 'Total', 'Violations'],
+    ...shown.map((a) => [a.candidate?.name, a.candidate?.email, a.test?.title, a.test?.role, techsOf(a).join(' / '), a.status, a.score ?? '', a.total ?? '', a.status === 'invited' ? '' : a.strikes]),
+  ]));
   return (
     <div className="band">
       <div className="wrap card">
         <div className="row">
           <h2 className="sp">{user.role === 'admin' ? 'All results' : 'Candidates assigned to you'}</h2>
+          <input type="search" style={{ width: 240 }} aria-label="Search results" placeholder="Search name, email or test" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select style={{ width: 'auto' }} value={role} onChange={(e) => { setRole(e.target.value); setTech(''); }} aria-label="Filter by job role">
+            <option value="">All job roles</option>
+            {roles.map((x) => <option key={x}>{x}</option>)}
+          </select>
           <select style={{ width: 'auto' }} value={tech} onChange={(e) => setTech(e.target.value)} aria-label="Filter by technology">
             <option value="">All technologies</option>
             {allTechs.map((t) => <option key={t}>{t}</option>)}
@@ -78,11 +97,12 @@ export default function Results() {
             <option value="submitted">Submitted</option>
             <option value="terminated">Closed for violations</option>
           </select>
+          <button className="btn" disabled={!shown?.length} onClick={exportCsv}><Icon name="file" />Download CSV</button>
         </div>
         <p className="mut" style={{ fontSize: 14 }}>
           {user.role === 'interviewer' ? 'You only see tests where you are the interviewer.' : 'Verdicts are recorded by the assigned interviewer.'}
         </p>
-        <ResultsTable list={tech ? list?.filter((a) => techsOf(a).includes(tech)) : list} />
+        <ResultsTable list={shown} />
       </div>
     </div>
   );

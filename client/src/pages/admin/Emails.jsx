@@ -6,6 +6,7 @@ export default function Emails() {
   const [list, setList] = useState(null);
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
   const load = () => api('/admin/emails').then(setList).catch(() => setList([]));
   useEffect(() => { load(); api('/admin/emails/status').then(setSt).catch(() => {}); }, []);
   const test = async () => {
@@ -19,6 +20,8 @@ export default function Emails() {
     }
     setBusy(false);
   };
+  const needle = q.trim().toLowerCase();
+  const shown = list?.filter((m) => !needle || [m.subject, m.to, m.kind, m.status].some((v) => String(v || '').toLowerCase().includes(needle)));
   const how = { resend: 'Resend (over HTTPS)', brevo: 'Brevo (over HTTPS)', smtp: 'SMTP (Gmail or similar)', log: 'Not set up (emails are only logged)' };
   const pill = { sent: 'ok', logged: 'warn', failed: 'bad' };
   return (
@@ -30,9 +33,11 @@ export default function Emails() {
           <button className="btn sm" onClick={test} disabled={busy}><Icon name="send" />{busy ? 'Sending…' : 'Send me a test email'}</button>
         </div>
         <p className="mut" style={{ fontSize: 14 }}>Login details, test invites, interviewer assignments and submission alerts go out automatically. “Logged” means no SMTP server is set, so the email was printed in the server console instead.</p>
+        <input type="search" aria-label="Search emails" placeholder="Search by subject, recipient or type" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 12 }} />
         {!list && <p className="mut">Loading…</p>}
         {list?.length === 0 && <p className="mut">No emails yet.</p>}
-        {list?.map((m, i) => (
+        {list?.length > 0 && !shown.length && <p className="mut">No emails match your search.</p>}
+        {shown?.map((m, i) => (
           <details className="ans" key={m._id}>
             <summary className="row" style={{ cursor: 'pointer' }}>
               <b className="mut">{i + 1}.</b>

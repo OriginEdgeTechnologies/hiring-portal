@@ -17,13 +17,15 @@ export default function Questions() {
   const [err, setErr] = useState('');
   const [sel, setSel] = useState([]); // ticked question ids
   const [techF, setTechF] = useState(''); // technology filter
+  const [qq, setQq] = useState(''); // search text
 
   const load = () => !role ? setList([]) : api(`/admin/questions?role=${encodeURIComponent(role)}`).then((l) => { setList(l); setSel([]); });
   useEffect(() => { if (JOB_ROLES.length && !JOB_ROLES.includes(role)) setRole(JOB_ROLES[0]); }, [JOB_ROLES, role]);
   useEffect(() => { setTechF(''); setPage(1); load(); }, [role]);
   const techs = [...new Set(list.map((q) => q.tech).filter(Boolean))].sort();
   const all = list;
-  const shown = techF ? all.filter((q) => q.tech === techF) : all;
+  const needle = qq.trim().toLowerCase();
+  const shown = all.filter((q) => (!techF || q.tech === techF) && (!needle || [q.text, q.tech, (q.options || []).join(' ')].some((v) => String(v || '').toLowerCase().includes(needle))));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -123,7 +125,8 @@ export default function Questions() {
             </select>
           </div>
           <div className="row" style={{ marginBottom: 6 }}>
-            <p className="mut sp" style={{ fontSize: 14, margin: 0 }}>{techF ? `${shown.length} of ${list.length} questions` : `${list.length} questions`} for {role}</p>
+            <p className="mut sp" style={{ fontSize: 14, margin: 0 }}>{techF || needle ? `${shown.length} of ${list.length} questions` : `${list.length} questions`} for {role}</p>
+            <input type="search" style={{ width: 240 }} aria-label="Search questions" placeholder="Search questions" value={qq} onChange={(e) => { setQq(e.target.value); setSel([]); setPage(1); }} />
             <select style={{ width: 'auto' }} value={techF} onChange={(e) => { setTechF(e.target.value); setSel([]); setPage(1); }} aria-label="Technology">
               <option value="">All technologies</option>
               {techs.map((t) => <option key={t} value={t}>{t} ({list.filter((q) => q.tech === t).length})</option>)}
